@@ -102,10 +102,6 @@ function MerchantDashboardContent() {
     };
   }, [user, getUserAccountType]);
 
-  if (loading || !user) return <div className="min-h-screen bg-[#FAFAFA]" />;
-
-  const shopName = merchantProfile?.shopName || merchantProfile?.storeName || user?.shopName || "My Store";
-
   const gData = useMemo(() => {
     const data = summary?.performanceGraph?.[graphPeriod] || [];
     if (!data.length) return { labels: [], revenuePoints: [], orderPoints: [], redemptionPoints: [], conversionPoints: [], maxRev: 1000 };
@@ -126,6 +122,10 @@ function MerchantDashboardContent() {
       maxRev
     };
   }, [summary, graphPeriod]);
+
+  if (loading || !user) return <div className="min-h-screen bg-[#FAFAFA]" />;
+
+  const shopName = merchantProfile?.shopName || merchantProfile?.storeName || user?.shopName || "My Store";
   
   const generatePath = (points) => {
     if (!points || points.length === 0) return "";

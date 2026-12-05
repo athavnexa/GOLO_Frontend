@@ -13,6 +13,7 @@ export default function MerchantAnalyticsPage() {
   const { user, loading } = useAuth();
   const [analytics, setAnalytics] = useState(null);
   const [loadError, setLoadError] = useState("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -24,22 +25,25 @@ export default function MerchantAnalyticsPage() {
     }
   }, [loading, user, router]);
 
-  useEffect(() => {
-    let intervalId;
-    const loadAnalytics = async () => {
-      if (!user || user.accountType !== "merchant") return;
-      try {
-        setLoadError("");
-        const res = await getMerchantRealtimeAnalytics();
-        if (res?.data) {
-          setAnalytics(res.data);
-        }
-      } catch (err) {
-        setLoadError("Failed to load realtime analytics data.");
+  const fetchAnalytics = async (showSpinner = false) => {
+    if (!user || user.accountType !== "merchant") return;
+    try {
+      if (showSpinner) setIsRefreshing(true);
+      setLoadError("");
+      const res = await getMerchantRealtimeAnalytics();
+      if (res?.data) {
+        setAnalytics(res.data);
       }
-    };
-    loadAnalytics();
-    intervalId = setInterval(loadAnalytics, 5000);
+    } catch (err) {
+      setLoadError("Failed to load realtime analytics data.");
+    } finally {
+      if (showSpinner) setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAnalytics();
+    const intervalId = setInterval(() => fetchAnalytics(), 5000);
     return () => clearInterval(intervalId);
   }, [user]);
 
@@ -56,100 +60,106 @@ export default function MerchantAnalyticsPage() {
 
       <main className="w-full px-4 py-4 lg:px-10 lg:py-6">
         <div className="mx-auto w-full max-w-[1400px]">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-[32px] font-semibold leading-none text-[#1e1e1e] lg:text-[42px]">Analytics</h1>
-              <span className="flex items-center gap-1.5 bg-[#ECFDF5] text-[#10B981] px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-[#D1FAE5]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span> Live Data
-              </span>
+          {/* Header */}
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-8">
+            <div>
+              <div className="flex items-center gap-3">
+                <h1 className="text-[32px] font-semibold leading-none text-[#1e1e1e] lg:text-[42px]">Analytics</h1>
+                <span className="flex items-center gap-1.5 bg-[#ECFDF5] text-[#10B981] px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-[#D1FAE5]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span> Live Data
+                </span>
+              </div>
+              <p className="mt-3 text-[13px] text-[#6f6f6f] max-w-[500px]">Track and analyze your business performance in real-time.</p>
             </div>
-            <p className="mt-3 text-[13px] text-[#6f6f6f] max-w-[500px]">Track and analyze your business performance in real-time.</p>
+            <div className="flex items-center gap-3">
+              <Link href="/merchant/analytics/report" className="flex items-center gap-2 border border-gray-900 rounded-lg px-4 py-2 bg-white text-sm text-gray-900 font-bold hover:bg-gray-50 shadow-sm transition-colors">
+                Explore Advanced Insights <span className="ml-1 text-[16px] leading-none">›</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => fetchAnalytics(true)}
+                disabled={isRefreshing}
+                aria-label="Refresh analytics"
+                className="p-2 border border-gray-200 rounded-lg bg-white hover:bg-gray-50 shadow-sm text-gray-500 disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCcw size={18} className={isRefreshing ? "animate-spin" : ""} />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Link href="/merchant/analytics/report" className="flex items-center gap-2 border border-gray-900 rounded-lg px-4 py-2 bg-white text-sm text-gray-900 font-bold hover:bg-gray-50 shadow-sm transition-colors">
-              Explore Advanced Insights <span className="ml-1 text-[16px] leading-none">›</span>
-            </Link>
 
-            <button className="p-2 border border-gray-200 rounded-lg bg-white hover:bg-gray-50 shadow-sm text-gray-500">
-              <RefreshCcw size={18} />
-            </button>
+          {loadError && (
+            <div className="mb-6 p-4 rounded-lg bg-red-50 text-red-600 text-sm border border-red-100">
+              {loadError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6 mb-8">
+            <KpiCard
+              title="TOTAL OFFERS"
+              value={s.activeOffers ?? 0}
+              increase={s.activeOffersIncrease ?? 0}
+              icon={<Tag size={16} />}
+            />
+            <KpiCard
+              title="FOLLOWING CUSTOMERS"
+              value={(s.followers ?? 0).toLocaleString()}
+              increase={s.followersIncrease ?? 0}
+              icon={<Users size={16} />}
+            />
+            <KpiCard
+              title="MERCHANT PROFILE VIEWS"
+              value={(s.profileViews ?? 0).toLocaleString()}
+              increase={s.profileViewsIncrease ?? 0}
+              icon={<Eye size={16} />}
+            />
+            <KpiCard
+              title="CONVERSION RATE"
+              value={`${s.conversionRate ?? 0}%`}
+              increase={s.conversionRateIncrease ?? 0}
+              icon={<TrendingUp size={16} />}
+            />
+            <KpiCard
+              title="TOTAL REVENUE"
+              value={`₹${(s.revenue ?? 0).toLocaleString('en-IN')}`}
+              increase={s.revenueIncrease ?? 0}
+              icon={<CreditCard size={16} />}
+            />
           </div>
-        </div>
 
-        {loadError && (
-          <div className="mb-6 p-4 rounded-lg bg-red-50 text-red-600 text-sm border border-red-100">
-            {loadError}
+          {/* Bar Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mb-8">
+            <BarChartWidget
+              title="Offers Liked"
+              icon={<Tag size={16} className="text-[#3B82F6]" />}
+              data={perfs}
+              dataKey="liked"
+              color="#3B82F6"
+            />
+            <BarChartWidget
+              title="Offers Claimed"
+              icon={<TrendingUp size={16} className="text-[#EC4899]" />}
+              data={perfs}
+              dataKey="claimed"
+              color="#EC4899"
+            />
+            <BarChartWidget
+              title="Offers Redeemed"
+              icon={<CreditCard size={16} className="text-[#10B981]" />}
+              data={perfs}
+              dataKey="redeemed"
+              color="#10B981"
+            />
           </div>
-        )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6 mb-8">
-          <KpiCard 
-            title="TOTAL OFFERS" 
-            value={s.activeOffers ?? 0} 
-            increase={s.activeOffersIncrease ?? 0} 
-            icon={<Tag size={16} />} 
-          />
-          <KpiCard 
-            title="FOLLOWING CUSTOMERS" 
-            value={(s.followers ?? 0).toLocaleString()} 
-            increase={s.followersIncrease ?? 0} 
-            icon={<Users size={16} />} 
-          />
-          <KpiCard 
-            title="MERCHANT PROFILE VIEWS" 
-            value={(s.profileViews ?? 0).toLocaleString()} 
-            increase={s.profileViewsIncrease ?? 0} 
-            icon={<Eye size={16} />} 
-          />
-          <KpiCard 
-            title="CONVERSION RATE" 
-            value={`${s.conversionRate ?? 0}%`} 
-            increase={s.conversionRateIncrease ?? 0} 
-            icon={<TrendingUp size={16} />} 
-          />
-          <KpiCard 
-            title="TOTAL REVENUE" 
-            value={`₹${(s.revenue ?? 0).toLocaleString('en-IN')}`} 
-            increase={s.revenueIncrease ?? 0} 
-            icon={<CreditCard size={16} />} 
-          />
-        </div>
+          {/* Bottom Widgets */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mb-8">
+            <AgeGenderWidget data={analytics?.demographics} totalCustomers={s.customers} />
+            <DeviceWidget data={analytics?.device} totalCustomers={s.customers} />
+            <LocationWidget data={analytics?.regions} totalCustomers={s.customers} />
+          </div>
 
-        {/* Bar Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mb-8">
-          <BarChartWidget 
-            title="Offers Liked" 
-            icon={<Tag size={16} className="text-[#3B82F6]" />} 
-            data={perfs} 
-            dataKey="liked" 
-            color="#3B82F6" 
-          />
-          <BarChartWidget 
-            title="Offers Claimed" 
-            icon={<TrendingUp size={16} className="text-[#EC4899]" />} 
-            data={perfs} 
-            dataKey="claimed" 
-            color="#EC4899" 
-          />
-          <BarChartWidget 
-            title="Offers Redeemed" 
-            icon={<CreditCard size={16} className="text-[#10B981]" />} 
-            data={perfs} 
-            dataKey="redeemed" 
-            color="#10B981" 
-          />
-        </div>
-
-        {/* Bottom Widgets */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mb-8">
-          <AgeGenderWidget data={analytics?.demographics} totalCustomers={s.customers} />
-          <DeviceWidget data={analytics?.device} totalCustomers={s.customers} />
-          <LocationWidget data={analytics?.regions} totalCustomers={s.customers} />
-        </div>
-
-        {/* Footer Actions Removed */}
+          {/* Footer Actions Removed */}
 
         </div>
       </main>
@@ -180,7 +190,7 @@ function KpiCard({ title, value, increase, icon }) {
           {icon}
         </div>
       </div>
-      
+
       <div>
         <div className="text-[28px] font-bold text-gray-900 leading-none mb-2">{value}</div>
         <div className="flex items-center gap-2">
@@ -193,13 +203,13 @@ function KpiCard({ title, value, increase, icon }) {
 
       <div className="absolute bottom-4 right-4 w-16 h-8 opacity-60">
         <svg viewBox="0 0 100 30" className="w-full h-full" preserveAspectRatio="none">
-          <polyline 
-            points="0,30 20,20 40,25 60,10 80,15 100,0" 
-            fill="none" 
-            stroke="#10B981" 
-            strokeWidth="2.5" 
-            strokeLinejoin="round" 
-            strokeLinecap="round" 
+          <polyline
+            points="0,30 20,20 40,25 60,10 80,15 100,0"
+            fill="none"
+            stroke="#10B981"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
           />
         </svg>
       </div>
@@ -216,15 +226,15 @@ function BarChartWidget({ title, icon, data, dataKey, color }) {
   const sortedData = [...data].sort((a, b) => (b[dataKey]?.total ?? b[dataKey] ?? 0) - (a[dataKey]?.total ?? a[dataKey] ?? 0));
   const chartOffers = sortedData.slice(0, 4);
   const colors = [color, "#EC4899", "#8B5CF6", "#F59E0B"]; // Used for the dots
-  
+
   // Aggregate trends across all offers for the chart
   const filterKey = filter.toLowerCase();
-  
+
   let numBars = 12;
   if (filter === "Weekly") numBars = 7;
   else if (filter === "Monthly") numBars = 4;
 
-  const aggregatedTrend = Array.from({ length: numBars }).map((_, i) => 
+  const aggregatedTrend = Array.from({ length: numBars }).map((_, i) =>
     chartOffers.reduce((sum, o) => {
       // Fallback for legacy data format (single array instead of nested)
       const trendData = o[dataKey]?.trend;
@@ -249,7 +259,7 @@ function BarChartWidget({ title, icon, data, dataKey, color }) {
           <h3 className="text-[16px] font-bold text-gray-900">{title}</h3>
         </div>
         <div className="relative">
-          <button 
+          <button
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             className="flex items-center gap-1 border border-gray-200 rounded px-3 py-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50"
           >
@@ -258,7 +268,7 @@ function BarChartWidget({ title, icon, data, dataKey, color }) {
           {isDropdownOpen && (
             <div className="absolute right-0 mt-1 w-24 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-10" onMouseLeave={() => setIsDropdownOpen(false)}>
               {filterOptions.map(opt => (
-                <button 
+                <button
                   key={opt}
                   onClick={() => { setFilter(opt); setIsDropdownOpen(false); }}
                   className={`w-full text-left px-3 py-1.5 text-[11px] hover:bg-gray-50 ${filter === opt ? 'text-[#10B981] font-semibold' : 'text-gray-700'}`}
@@ -295,20 +305,30 @@ function BarChartWidget({ title, icon, data, dataKey, color }) {
 
         {/* Bars */}
         <div className="absolute inset-0 left-6 right-0 flex items-end justify-between px-2">
-          {aggregatedTrend.map((val, i) => (
-            <div 
-              key={i} 
-              className="rounded-t-sm opacity-90 hover:opacity-100 transition-opacity"
-              style={{ 
-                height: `${(val / maxVal) * 100}%`,
-                width: filter === 'Weekly' ? '12%' : filter === 'Monthly' ? '20%' : '5%',
-                backgroundColor: color 
-              }}
-            ></div>
-          ))}
+          {aggregatedTrend.map((val, i) => {
+            const labels =
+              filter === "Weekly"
+                ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+                : filter === "Monthly"
+                  ? ["Wk 1", "Wk 2", "Wk 3", "Wk 4"]
+                  : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            return (
+              <div
+                key={i}
+                title={`${labels[i] || ""}: ${val}`}
+                className="rounded-t-sm opacity-90 hover:opacity-100 transition-opacity"
+                style={{
+                  height: `${(val / maxVal) * 100}%`,
+                  minHeight: val > 0 ? "4px" : "0px",
+                  width: filter === "Weekly" ? "12%" : filter === "Monthly" ? "20%" : "5%",
+                  backgroundColor: color,
+                }}
+              ></div>
+            );
+          })}
         </div>
       </div>
-      
+
       <div className="flex justify-between mt-2 text-[10px] text-gray-400 font-medium px-6">
         {filter === "Weekly" && (
           <><span>Mon</span><span>Thu</span><span>Sun</span></>
@@ -364,7 +384,7 @@ function AgeGenderWidget({ data, totalCustomers }) {
   return (
     <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-100 h-72 flex flex-col">
       <h3 className="text-[15px] font-bold text-gray-900 mb-6">Age &amp; Gender</h3>
-      
+
       <div className="flex items-center gap-8 flex-1">
         <div className="relative w-36 h-36 shrink-0">
           <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
@@ -420,7 +440,7 @@ function AgeGenderWidget({ data, totalCustomers }) {
 function DeviceWidget({ data, totalCustomers }) {
   const platforms = data || {};
   const counts = platforms.counts || {};
-  
+
   const mobile = typeof platforms.Mobile === 'number' ? platforms.Mobile : 0;
   const desktop = typeof platforms.Desktop === 'number' ? platforms.Desktop : 0;
   const tablet = typeof platforms.Tablet === 'number' ? platforms.Tablet : 0;
@@ -430,39 +450,39 @@ function DeviceWidget({ data, totalCustomers }) {
     typeof platforms.total === 'number'
       ? platforms.total
       : typeof totalCustomers === 'number'
-      ? totalCustomers
-      : 0;
+        ? totalCustomers
+        : 0;
 
   // Use explicit backend counts if available, otherwise calculate from percent & total
   const mobileRaw =
     typeof counts.Mobile === 'number'
       ? counts.Mobile
       : totalRaw > 0
-      ? Math.round((mobile / 100) * totalRaw)
-      : 0;
+        ? Math.round((mobile / 100) * totalRaw)
+        : 0;
   const desktopRaw =
     typeof counts.Desktop === 'number'
       ? counts.Desktop
       : totalRaw > 0
-      ? Math.round((desktop / 100) * totalRaw)
-      : 0;
+        ? Math.round((desktop / 100) * totalRaw)
+        : 0;
   const tabletRaw =
     typeof counts.Tablet === 'number'
       ? counts.Tablet
       : totalRaw > 0
-      ? Math.round((tablet / 100) * totalRaw)
-      : 0;
+        ? Math.round((tablet / 100) * totalRaw)
+        : 0;
   const otherRaw =
     typeof counts.Other === 'number'
       ? counts.Other
       : totalRaw > 0
-      ? Math.max(0, totalRaw - mobileRaw - desktopRaw - tabletRaw)
-      : 0;
+        ? Math.max(0, totalRaw - mobileRaw - desktopRaw - tabletRaw)
+        : 0;
 
   return (
     <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-100 h-72 flex flex-col">
       <h3 className="text-[15px] font-bold text-gray-900 mb-6">Device Type</h3>
-      
+
       <div className="flex items-center gap-6 flex-1">
         <div className="relative w-36 h-36 shrink-0">
           <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
@@ -520,7 +540,7 @@ function LocationWidget({ data, totalCustomers }) {
   return (
     <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-100 h-72 flex flex-col">
       <h3 className="text-[15px] font-bold text-gray-900 mb-6">Location Breakdown</h3>
-      
+
       <div className="flex-1 space-y-3.5 flex flex-col justify-center">
         {locations.length > 0 ? (
           locations.map(loc => (

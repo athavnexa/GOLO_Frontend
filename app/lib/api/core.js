@@ -28,6 +28,22 @@ export const API_ORIGIN_URL = typeof window !== 'undefined'
         'http://localhost:3002'
     );
 
+function resolveSocketOrigin(rawValue) {
+    const normalized = normalizeBackendApiBaseUrl(rawValue);
+    if (!normalized) return 'http://localhost:3002';
+    try {
+        return new URL(normalized).origin;
+    } catch {
+        return normalized;
+    }
+}
+
+export const SOCKET_ORIGIN_URL = resolveSocketOrigin(
+    process.env.NEXT_PUBLIC_SOCKET_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    'http://localhost:3002'
+);
+
 function _maskCloudinaryStr(str) {
     return str;
 }

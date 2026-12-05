@@ -53,9 +53,9 @@ export default function TransactionDetailPage({ params }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-white">
+      <div className="min-h-screen bg-transparent">
         <Navbar />
-        <div className="max-w-3xl mx-auto py-16 px-4 text-center text-gray-600">Loading transaction details...</div>
+        <div className="relative z-10 max-w-3xl mx-auto py-16 px-4 text-center text-gray-600">Loading transaction details...</div>
         <Footer />
       </div>
     );
@@ -63,9 +63,9 @@ export default function TransactionDetailPage({ params }) {
 
   if (!transaction) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-white">
+      <div className="min-h-screen bg-transparent">
         <Navbar />
-        <div className="max-w-3xl mx-auto py-16 px-4">
+        <div className="relative z-10 max-w-3xl mx-auto py-16 px-4">
           <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-8 text-center">
             <h2 className="text-2xl font-semibold text-gray-900 mb-2">Transaction not found</h2>
             <p className="text-gray-600 mb-6">{error || 'This transaction id is invalid or no longer available.'}</p>
@@ -84,9 +84,9 @@ export default function TransactionDetailPage({ params }) {
   const total = Number((subtotal + taxEstimate).toFixed(2));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-white">
+    <div className="min-h-screen bg-transparent">
       <Navbar />
-      <div className="mx-auto flex max-w-6xl px-3 pb-10 pt-5 sm:px-4 sm:pb-16 sm:pt-8 lg:px-0">
+      <div className="relative z-10 mx-auto flex max-w-6xl px-3 pb-10 pt-5 sm:px-4 sm:pb-16 sm:pt-8 lg:px-0">
         <div className="hidden lg:block">
           <ProfileSidebar />
         </div>

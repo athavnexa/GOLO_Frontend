@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
 import StepProgress from "@/app/components/StepProgress";
@@ -35,6 +35,10 @@ export default function FormContent() {
     const parsed = Number(templateParam);
     return Number.isFinite(parsed) ? parsed : null;
   });
+  const initialCategoryAd = useMemo(
+    () => (cat || sub ? { category: cat, subCategory: sub } : null),
+    [cat, sub],
+  );
 
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
@@ -126,7 +130,7 @@ export default function FormContent() {
               onCategoryDetailsChange={handleCategoryDetailsChange}
               templateId={templateId}
               setTemplateId={setTemplateId}
-              initialAd={(cat || sub) ? { category: cat, subCategory: sub } : null}
+              initialAd={initialCategoryAd}
             />
           </div>
 

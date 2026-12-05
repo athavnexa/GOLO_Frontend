@@ -25,6 +25,9 @@ function getExpiryLabel(expiryDate, status) {
 }
 
 function getDisplayPrice(ad) {
+  if (String(ad?.category || "").trim().toLowerCase() === "employment") {
+    return null;
+  }
   const candidates = [
     ad?.price,
     ad?.categorySpecificData?.price,

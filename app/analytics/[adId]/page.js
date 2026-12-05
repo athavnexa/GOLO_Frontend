@@ -314,7 +314,7 @@ export default function AdAnalyticsPage() {
     <>
       <Navbar />
 
-      <div className="bg-[#F8F6F2] min-h-screen py-14 px-6">
+      <div className="relative z-10 bg-transparent min-h-screen py-14 px-6">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-4 gap-10">
           {/* Sidebar */}
           <ProfileSidebar />

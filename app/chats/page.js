@@ -8,10 +8,10 @@ import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import { useRoleProtection, LoadingScreen } from "../components/RoleBasedRedirect";
 import { deleteConversation, getConversationMessages, getMyConversations, sendConversationMessage, startConversation, uploadChatAttachment } from "../lib/api/merchant";;
-import { API_ORIGIN_URL, getStoredAccessToken } from "../lib/api/core";;
+import { SOCKET_ORIGIN_URL, getStoredAccessToken } from "../lib/api/core";;
 
 const API_BASE = "/api";
-const SOCKET_ORIGIN = API_ORIGIN_URL;
+const SOCKET_ORIGIN = SOCKET_ORIGIN_URL;
 const CALL_ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
 
 const formatCallDuration = (value) => {
@@ -720,12 +720,13 @@ function ChatsPageContent() {
       if (!mounted) return;
 
       const socket = io(`${SOCKET_ORIGIN}/chat`, {
-        transports: ["websocket", "polling"],
+        transports: ["polling", "websocket"],
+        timeout: 15000,
         reconnection: true,
         reconnectionAttempts: 20,
         reconnectionDelay: 1000,
         withCredentials: true,
-        auth: { token: getStoredAccessToken() },
+        auth: (cb) => cb({ token: getStoredAccessToken() }),
       });
 
       socket.on("connect", () => {
@@ -895,12 +896,13 @@ function ChatsPageContent() {
       if (!mounted) return;
 
       const socket = io(`${SOCKET_ORIGIN}/calls`, {
-        transports: ["websocket", "polling"],
+        transports: ["polling", "websocket"],
+        timeout: 15000,
         reconnection: true,
         reconnectionAttempts: 20,
         reconnectionDelay: 1000,
         withCredentials: true,
-        auth: { token: getStoredAccessToken() },
+        auth: (cb) => cb({ token: getStoredAccessToken() }),
       });
 
       socket.on("connect", () => {
@@ -909,21 +911,20 @@ function ChatsPageContent() {
         if (!["calling", "connecting", "in-call"].includes(current.status)) {
           setIsCallRecovering(false);
           setCallError("");
+          if (
+            pendingAutoCallRef.current &&
+            selectedConversationIdRef.current &&
+            current.status === 'idle'
+          ) {
+            pendingAutoCallRef.current = false;
+            handleStartCall();
+          }
           return;
         }
 
         setIsCallRecovering(true);
         setCallError("Call reconnected. Syncing media...");
         attemptCallRecovery(socket);
-
-        if (
-          pendingAutoCallRef.current &&
-          selectedConversationIdRef.current &&
-          callUiRef.current.status === 'idle'
-        ) {
-          pendingAutoCallRef.current = false;
-          handleStartCall();
-        }
       });
 
       socket.on("disconnect", () => {

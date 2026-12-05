@@ -172,6 +172,9 @@ export default function GolocalFavoritesPage() {
   };
 
   const formatPrice = (ad) => {
+    if (String(ad?.category || "").trim().toLowerCase() === "employment") {
+      return null;
+    }
     const price = Number(ad.price || ad.totalPrice || 0);
     return price > 0 ? `₹${price.toLocaleString("en-IN")}` : "Price on request";
   };
@@ -344,7 +347,9 @@ export default function GolocalFavoritesPage() {
                         <h3 className="mt-1 text-[15px] font-semibold text-[#262626] leading-tight line-clamp-2" title={ad.title}>
                           {ad.title || "Untitled Listing"}
                         </h3>
-                        <p className="mt-1 text-sm font-bold text-[#157a4f]">{formatPrice(ad)}</p>
+                        {formatPrice(ad) && (
+                          <p className="mt-1 text-sm font-bold text-[#157a4f]">{formatPrice(ad)}</p>
+                        )}
                       </div>
 
                       <div className="mt-3 flex items-center gap-2 pt-2 border-t border-[#f2f2f2]">

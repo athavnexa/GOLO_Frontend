@@ -59,6 +59,9 @@ function assignBentoLayout(adsList) {
 }
 
     function getDisplayPrice(ad) {
+        if (String(ad?.category || "").trim().toLowerCase() === "employment") {
+            return null;
+        }
         const candidates = [
             ad?.price,
             ad?.categorySpecificData?.price,
@@ -639,8 +642,10 @@ function MultiImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
             <div className="absolute inset-0 bg-black/50" />
 
             <div className="absolute bottom-0 p-8 text-white w-full">
-                <h2 className="text-2xl font-bold leading-snug">{ad.title}</h2>
-                <p className="mt-2 text-sm opacity-90">{ad.description}</p>
+                <h2 className="text-2xl font-bold leading-snug line-clamp-1 pr-12" title={ad.title}>{ad.title}</h2>
+                {ad.description && (
+                    <p className="mt-2 text-sm opacity-90 line-clamp-2 pr-12">{ad.description}</p>
+                )}
                 {getDisplayPrice(ad) !== null && (
                     <p className="mt-4 text-2xl font-bold text-yellow-400">₹{getDisplayPrice(ad).toLocaleString("en-IN")}</p>
                 )}
@@ -720,7 +725,7 @@ function SingleImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
 
             <div className="absolute bottom-0 p-4 text-white w-full">
-                <h3 className="text-sm font-semibold">{ad.title}</h3>
+                <h3 className="text-sm font-semibold line-clamp-1" title={ad.title}>{ad.title}</h3>
                 {getDisplayPrice(ad) !== null && (
                     <p className="text-lg font-bold text-yellow-400 mt-1">₹{getDisplayPrice(ad).toLocaleString("en-IN")}</p>
                 )}
@@ -779,7 +784,10 @@ function TextAd({ ad, className, isAuthenticated, onRequireAuth }) {
         >
             <div>
                 <span className="text-xs uppercase tracking-wide text-gray-400">{ad.category || "Category"}</span>
-                <h3 className="mt-3 font-semibold text-gray-900 leading-snug">{ad.title}</h3>
+                <h3 className="mt-3 font-semibold text-gray-900 leading-snug line-clamp-1" title={ad.title}>{ad.title}</h3>
+                {ad.description && (
+                    <p className="mt-1.5 text-xs text-gray-600 line-clamp-2 leading-relaxed">{ad.description}</p>
+                )}
                 {getDisplayPrice(ad) !== null && (
                     <p className="mt-2 text-lg font-bold text-[var(--accent-500)]">₹{getDisplayPrice(ad).toLocaleString("en-IN")}</p>
                 )}

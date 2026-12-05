@@ -1,60 +1,44 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import ProfileSidebar from "../components/ProfileSidebar";
-import { getWishlistAds, toggleWishlist } from "../lib/api/user";;
+import { getWishlistAds, toggleWishlist } from "../lib/api/user";
+import { useApiQuery } from "../lib/hooks/useApiQuery";
 import { useAuth } from "../context/AuthContext";
 import { LoadingScreen } from "../components/RoleBasedRedirect";
-import { Loader2, Heart, Trash2 } from "lucide-react";
+import { Heart, Trash2 } from "lucide-react";
 
 export default function WishlistPage() {
-  const [ads, setAds] = useState([]);
-  const [loading, setLoading] = useState(true);
   const { isAuthenticated, user, loading: authLoading } = useAuth();
-  const router = useRouter();
+  const canLoadWishlist = isAuthenticated === true && user?.accountType === "user";
+  const cacheKey = canLoadWishlist ? ["wishlist_ads", user?._id || user?.id || "me"] : null;
 
-  const isChojaAd = (item) => {
-    if (!item || item._type === "offer") return false;
-    if (item.offerId || item.offerPublicId || item.offerRequestId || item.requestId) return false;
-    return Boolean(item.adId || item._id || item.title);
-  };
+  const { data: wishlistRes, isLoading, mutate } = useApiQuery(
+    cacheKey,
+    () => getWishlistAds("ad"),
+    { dedupingInterval: 15000 }
+  );
 
-  const fetchWishlist = async () => {
-    try {
-      setLoading(true);
-      const res = await getWishlistAds();
-      if (res.success && Array.isArray(res.data)) {
-        // Filter out nulls in case some ads were deleted
-        const validAds = res.data.filter(Boolean);
+  const ads = useMemo(() => {
+    const rawList = Array.isArray(wishlistRes?.data)
+      ? wishlistRes.data
+      : Array.isArray(wishlistRes)
+      ? wishlistRes
+      : [];
+    const validAds = rawList.filter(Boolean);
+    const uniqueAds = Array.from(
+      new Map(validAds.map((ad) => [ad.adId || ad._id, ad])).values()
+    );
+    return uniqueAds.filter((ad) => ad._type !== "offer");
+  }, [wishlistRes]);
 
-        // Remove any duplicates by ad ID
-        const uniqueAds = Array.from(
-          new Map(validAds.map(ad => [ad.adId || ad._id, ad])).values()
-        );
+  const loading = isLoading && !wishlistRes;
 
-        const adsOnly = uniqueAds.filter(ad => ad._type !== 'offer');
-
-        setAds(adsOnly);
-      }
-    } catch (err) {
-      console.error("Failed to fetch wishlist", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isAuthenticated === true) {
-      fetchWishlist();
-    }
-  }, [isAuthenticated]);
-
-  if (authLoading) {
+  if (authLoading && !user) {
     return <LoadingScreen />;
   }
 
@@ -63,14 +47,31 @@ export default function WishlistPage() {
   }
 
   const handleRemove = async (wishlistId) => {
+    const previousData = wishlistRes;
+    mutate(
+      (current) => {
+        if (!current) return current;
+        if (Array.isArray(current?.data)) {
+          return {
+            ...current,
+            data: current.data.filter((ad) => (ad.adId || ad._id) !== wishlistId),
+          };
+        }
+        if (Array.isArray(current)) {
+          return current.filter((ad) => (ad.adId || ad._id) !== wishlistId);
+        }
+        return current;
+      },
+      { revalidate: false }
+    );
     try {
       const res = await toggleWishlist(wishlistId);
-      if (res.success) {
-        // Remove from UI — match by the UUID adId that's stored in wishlist
-        setAds(prevAds => prevAds.filter(ad => ad.adId !== wishlistId));
+      if (!res?.success) {
+        mutate(previousData, { revalidate: false });
       }
     } catch (err) {
       console.error("Failed to remove from wishlist", err);
+      mutate(previousData, { revalidate: false });
     }
   };
 
@@ -105,9 +106,18 @@ export default function WishlistPage() {
               </div>
 
               {loading ? (
-                <div className="flex flex-col items-center justify-center py-20">
-                  <Loader2 size={40} className="animate-spin text-[#157A4F] mb-4" />
-                  <p className="text-gray-500">Loading your wishlist...</p>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8">
+                  {Array.from({ length: 4 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 animate-pulse"
+                    >
+                      <div className="h-48 w-full rounded-xl bg-gray-100 sm:h-64" />
+                      <div className="mt-4 h-5 w-3/4 rounded bg-gray-100" />
+                      <div className="mt-2 h-6 w-1/3 rounded bg-gray-100" />
+                      <div className="mt-4 h-10 w-full rounded-xl bg-gray-100" />
+                    </div>
+                  ))}
                 </div>
               ) : ads.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -129,9 +139,12 @@ export default function WishlistPage() {
                   {ads.map((ad, index) => {
                     // wishlistId: the UUID stored in the wishlist array (for backend toggle & filter)
                     // linkId: used in the URL — prefer UUID, fallback to _id
-                    const wishlistId = ad.adId;
+                    const wishlistId = ad.adId || ad._id;
                     const linkId = ad.adId || ad._id;
-                    const price = ad?.price?.toLocaleString() || "0";
+                    const isEmploymentAd = String(ad?.category || "").trim().toLowerCase() === "employment";
+                    const numericPrice = Number(ad?.price);
+                    const showPrice = !isEmploymentAd && Number.isFinite(numericPrice) && numericPrice > 0;
+                    const price = showPrice ? numericPrice.toLocaleString("en-IN") : null;
                     const isExternalImage = ad?.images?.length > 0;
                     const isTextOnly = ad?.templateId === 3 || !ad?.images?.length;
                     
@@ -185,9 +198,11 @@ export default function WishlistPage() {
                             <h3 className="line-clamp-2 text-base font-semibold text-black transition group-hover:text-[#F5B849] sm:text-lg">
                               {ad.title || "Product Name"}
                             </h3>
-                            <p className="mt-2 text-lg font-bold text-[#157A4F] sm:text-xl">
-                              ₹{price}
-                            </p>
+                            {price !== null && (
+                              <p className="mt-2 text-lg font-bold text-[#157A4F] sm:text-xl">
+                                ₹{price}
+                              </p>
+                            )}
                             <div className="mt-2 flex min-w-0 items-center gap-2 text-xs text-gray-500 sm:text-sm">
                               <span className="truncate">{ad.location || ad.city || "Location not specified"}</span>
                               <span>•</span>

@@ -168,6 +168,35 @@ export default function ProfilePage() {
     };
   }, [showEditModal]);
 
+  const handleOpenLoyaltyModal = async () => {
+    setShowLoyaltyModal(true);
+    setLoadingLoyalty(true);
+    try {
+      const res = await getLoyaltyHistory();
+      if (res.success) {
+        setLoyaltyHistory(res.data || []);
+      }
+    } catch (e) {
+      console.error("Failed to fetch loyalty history", e);
+    } finally {
+      setLoadingLoyalty(false);
+    }
+  };
+
+  // Auto-open Loyalty History card when redirected from a loyalty notification
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const shouldOpenLoyalty =
+      params.get("openLoyaltyHistory") === "true" ||
+      params.get("loyaltyHistory") === "true" ||
+      params.get("tab") === "loyalty";
+
+    if (shouldOpenLoyalty) {
+      handleOpenLoyaltyModal();
+    }
+  }, []);
+
   if (isLoading || loading) {
     return isLoading ? <LoadingScreen /> : (
       <>
@@ -415,35 +444,6 @@ export default function ProfilePage() {
       setSavingEdit(false);
     }
   };
-
-  const handleOpenLoyaltyModal = async () => {
-    setShowLoyaltyModal(true);
-    setLoadingLoyalty(true);
-    try {
-      const res = await getLoyaltyHistory();
-      if (res.success) {
-        setLoyaltyHistory(res.data || []);
-      }
-    } catch (e) {
-      console.error("Failed to fetch loyalty history", e);
-    } finally {
-      setLoadingLoyalty(false);
-    }
-  };
-
-  // Auto-open Loyalty History card when redirected from a loyalty notification
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const shouldOpenLoyalty =
-      params.get("openLoyaltyHistory") === "true" ||
-      params.get("loyaltyHistory") === "true" ||
-      params.get("tab") === "loyalty";
-
-    if (shouldOpenLoyalty) {
-      handleOpenLoyaltyModal();
-    }
-  }, []);
 
   return (
     <>

@@ -355,7 +355,11 @@ export default function PostAdForm({
     setSelectedCategory(categoryObj);
     setSelectedSub(derivedSub || (categoryObj?.sub?.length > 0 ? categoryObj.sub[0] : null));
     setSelectedDates(Array.isArray(initialAd.selectedDates) ? initialAd.selectedDates.map(parseDateValue).filter(Boolean) : []);
-    setTemplateId(initialAd.templateId || 1);
+    if (initialAd.templateId) {
+      setTemplateId(initialAd.templateId);
+    } else if (!templateId) {
+      setTemplateId(1);
+    }
     setMobilePrice(String(initialAd.mobileData?.price ?? categoryData.price ?? initialAd.price ?? ""));
     setMonthlyRent(String(initialAd.propertyData?.rent ?? categoryData.rent ?? ""));
     setPropertyTypeRent(initialAd.propertyData?.propertyType ?? categoryData.propertyType ?? "");

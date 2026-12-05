@@ -32,8 +32,9 @@ export async function getWishlistIds() {
     return apiClient('/users/wishlist/ids');
 }
 
-export async function getWishlistAds() {
-    return apiClient('/users/wishlist');
+export async function getWishlistAds(type) {
+    const query = type ? `?type=${encodeURIComponent(type)}` : '';
+    return apiClient(`/users/wishlist${query}`);
 }
 
 // ============================================================

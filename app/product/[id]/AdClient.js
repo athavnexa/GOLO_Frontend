@@ -330,6 +330,17 @@ export default function ProductDetails({ params }) {
 		return String(value);
 	};
 
+	const toExternalHref = (rawValue) => {
+		const trimmed = String(rawValue || "").trim();
+		if (!trimmed) return null;
+		if (/^https?:\/\//i.test(trimmed)) return trimmed;
+		if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
+		if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed)) {
+			return `https://${trimmed}`;
+		}
+		return null;
+	};
+
 	const parseNumericValue = (value) => {
 		if (value === null || value === undefined || value === "") return null;
 		if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -388,7 +399,10 @@ export default function ProductDetails({ params }) {
 		return { ...acc, ...normalizedItem };
 	}, {});
 
+	const isEmploymentAd = String(ad?.category || "").trim().toLowerCase() === "employment";
+
 	const resolvedDisplayPrice = (() => {
+		if (isEmploymentAd) return null;
 		const candidates = [
 			ad?.price,
 			categoryDataSource?.price,
@@ -666,12 +680,27 @@ export default function ProductDetails({ params }) {
 									</h2>
 
 									<div className="grid sm:grid-cols-2 gap-3">
-										{categorySpecificEntries.map(([key, value]) => (
-											<div key={key} className="bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
-												<p className="text-xs text-gray-500 mb-1">{formatFieldLabel(key)}</p>
-												<p className="text-sm font-medium text-gray-800 break-words">{stringifyValue(value)}</p>
-											</div>
-										))}
+										{categorySpecificEntries.map(([key, value]) => {
+											const isUrlField = /website|url/i.test(key);
+											const externalHref = isUrlField && typeof value === "string" ? toExternalHref(value) : null;
+											return (
+												<div key={key} className="bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
+													<p className="text-xs text-gray-500 mb-1">{formatFieldLabel(key)}</p>
+													{externalHref ? (
+														<a
+															href={externalHref}
+															target="_blank"
+															rel="noopener noreferrer"
+															className="text-sm font-medium text-[#157A4F] hover:underline break-all"
+														>
+															{value.trim()}
+														</a>
+													) : (
+														<p className="text-sm font-medium text-gray-800 break-words">{stringifyValue(value)}</p>
+													)}
+												</div>
+											);
+										})}
 									</div>
 								</div>
 							)}
