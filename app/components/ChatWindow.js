@@ -5,6 +5,7 @@ import { ArrowLeft, Check, CheckCheck, Paperclip, Phone, PhoneIncoming, PhoneMis
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import UserReportModal from "../components/UserReportModal";
+import { sanitizeHref } from "../lib/url";
 
 const formatTime = (value) => {
   if (!value) return "";
@@ -265,18 +266,20 @@ export default function ChatWindow({
                 {Array.isArray(message.attachments) && message.attachments.length > 0 && (
                   <div className={`${message.text ? "mt-3" : ""} space-y-2`}>
                     {message.attachments.map((attachment, attachmentIndex) => {
+                      const safeAttachmentUrl = sanitizeHref(attachment?.url);
+                      if (!safeAttachmentUrl) return null;
                       const isImage = (attachment?.type === "image") || (attachment?.mimeType || "").startsWith("image/");
                       if (isImage) {
                         return (
                           <a
                             key={`${message.id}-attachment-${attachmentIndex}`}
-                            href={attachment.url}
+                            href={safeAttachmentUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="block"
                           >
                             <img
-                              src={attachment.url}
+                              src={safeAttachmentUrl}
                               alt={attachment.name || "attachment"}
                               className="rounded-xl border border-black/10 max-h-64 object-cover"
                             />
@@ -287,9 +290,9 @@ export default function ChatWindow({
                       return (
                         <a
                           key={`${message.id}-attachment-${attachmentIndex}`}
-                          href={attachment.url}
+                          href={safeAttachmentUrl}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${
                             isMine ? "bg-white/15" : "bg-gray-100"
                           }`}

@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import Navbar from "./../../components/Navbar";
 import Footer from "./../../components/Footer";
 import { getAdById, trackAdView, trackAdContactClick } from "../../lib/api/ads";
-import { toggleWishlist, getWishlistIds, getAdWishlistCount, getUserById } from "../../lib/api/user";;
+import { toggleWishlist, getWishlistIds, getAdWishlistCount, getUserById } from "../../lib/api/user";
+import { sanitizeExternalUrl } from "../../lib/url";
 import { useAuth } from "../../context/AuthContext";
 import {
 	Heart,
@@ -330,16 +331,7 @@ export default function ProductDetails({ params }) {
 		return String(value);
 	};
 
-	const toExternalHref = (rawValue) => {
-		const trimmed = String(rawValue || "").trim();
-		if (!trimmed) return null;
-		if (/^https?:\/\//i.test(trimmed)) return trimmed;
-		if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
-		if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed)) {
-			return `https://${trimmed}`;
-		}
-		return null;
-	};
+	const toExternalHref = (rawValue) => sanitizeExternalUrl(rawValue);
 
 	const parseNumericValue = (value) => {
 		if (value === null || value === undefined || value === "") return null;

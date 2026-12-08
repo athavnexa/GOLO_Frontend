@@ -10,6 +10,7 @@ import Footer from "../../components/Footer";
 import { getNearbyOffers } from "../../lib/api/ads";
 import { getPublicMerchantProducts, getPublicMerchantProfile, getPublicMerchantStoreLocation, getPublicMerchantReviewStats, getPublicMerchantReviews, toggleFollowMerchant, checkFollowStatus } from "../../lib/api/merchant";
 import { getR2PublicUrl } from "../../services/cloudflareR2Config";
+import { sanitizeExternalUrl } from "../../lib/url";
 
 // Dynamically import Leaflet map
 const LeafletMap = dynamic(() => import("../../components/LeafletMap"), { ssr: false });
@@ -564,9 +565,9 @@ function NearbyStoreContent({ initialMerchantId }) {
               ) : null}
 
               {/* Get Directions Button */}
-              {directionsUrl ? (
+              {sanitizeExternalUrl(directionsUrl) ? (
                 <a
-                  href={directionsUrl}
+                  href={sanitizeExternalUrl(directionsUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#157a4f] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#116641] hover:shadow-md active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#157a4f] focus:ring-offset-2 cursor-pointer"

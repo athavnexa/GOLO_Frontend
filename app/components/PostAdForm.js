@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { sanitizeExternalUrl } from "../lib/url";
 import {
   GraduationCap,
   Heart,
@@ -753,8 +754,12 @@ export default function PostAdForm({
             businessType,
             servicesOffered: businessServicesOffered || undefined,
             gstNumber: businessGstNumber || undefined,
-            websiteUrl: businessWebsiteUrl || undefined,
-            socialMedia: socialMedia.length > 0 ? socialMedia.map(({ platform, url }) => ({ platform, url })) : undefined,
+            websiteUrl: sanitizeExternalUrl(businessWebsiteUrl) || undefined,
+            socialMedia: socialMedia.length > 0
+              ? socialMedia
+                  .map(({ platform, url }) => ({ platform, url: sanitizeExternalUrl(url) }))
+                  .filter((item) => Boolean(item.url))
+              : undefined,
             campaignName: businessCampaignName || undefined,
             validTillDate: validTillDate || undefined,
             campaignDescription: businessCampaignDescription || undefined,
@@ -1084,7 +1089,12 @@ export default function PostAdForm({
 
   const addSocialMedia = () => {
     if (socialInput.platform && socialInput.url) {
-      setSocialMedia([...socialMedia, { ...socialInput, id: Date.now() }]);
+      const safeUrl = sanitizeExternalUrl(socialInput.url);
+      if (!safeUrl) {
+        alert("Please enter a valid website URL (e.g. https://instagram.com/yourpage).");
+        return;
+      }
+      setSocialMedia([...socialMedia, { ...socialInput, url: safeUrl, id: Date.now() }]);
       setSocialInput({ platform: "", url: "" });
     }
   };

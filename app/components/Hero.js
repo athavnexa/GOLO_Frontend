@@ -6,7 +6,8 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { API_ORIGIN_URL } from "../lib/api/core";
-import { getActiveHomepageBanners } from "../lib/api/merchant";;
+import { getActiveHomepageBanners } from "../lib/api/merchant";
+import { sanitizeHref } from "../lib/url";
 
 const MAX_SLIDES = 10;
 
@@ -378,9 +379,9 @@ export default function Hero() {
                   <div className="absolute inset-0 bg-black/30 rounded-[20px] sm:rounded-[32px] z-10 pointer-events-none transition-opacity duration-700"></div>
                 )}
                 
-                {slide.href ? (
+                {sanitizeHref(slide.href) ? (
                   <Link
-                    href={isActive ? slide.href : '#'}
+                    href={isActive ? sanitizeHref(slide.href) : '#'}
                     className={`absolute inset-0 block ${isActive ? 'cursor-pointer' : 'cursor-default'}`}
                     aria-label={`Open merchant store for banner ${index + 1}`}
                     onClick={(e) => {
