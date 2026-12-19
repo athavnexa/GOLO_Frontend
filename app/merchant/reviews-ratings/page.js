@@ -138,7 +138,7 @@ export default function MerchantReviewsRatingsPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/reviews-ratings");
+      router.replace("/merchant-login?redirect=/merchant/reviews-ratings");
       return;
     }
     if (!loading && user && user.accountType !== "merchant") {

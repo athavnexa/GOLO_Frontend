@@ -172,7 +172,7 @@ export default function MerchantOrdersPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/orders");
+      router.replace("/merchant-login?redirect=/merchant/orders");
       return;
     }
 

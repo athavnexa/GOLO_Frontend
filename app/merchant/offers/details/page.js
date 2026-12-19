@@ -270,7 +270,7 @@ function MerchantOfferDetailsContent() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/offers/details");
+      router.replace("/merchant-login?redirect=/merchant/offers/details");
       return;
     }
 

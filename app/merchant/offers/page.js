@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { Download, Plus, Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import MerchantNavbar from "../MerchantNavbar";
 import OfferProductEditor from "./components/OfferProductEditor";
@@ -175,12 +175,12 @@ export default function MerchantOffersPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/offers");
+      router.replace("/merchant-login?redirect=/merchant/offers");
       return;
     }
 
     if (!loading && user && user.accountType !== "merchant") {
-      router.replace("/");
+      router.replace("/merchant-login");
     }
   }, [loading, user, router]);
 
@@ -197,6 +197,71 @@ export default function MerchantOffersPage() {
       String(offer?.title || "").toLowerCase().includes(needle),
     );
   }, [offers, query]);
+
+  const [isExportingOffers, setIsExportingOffers] = useState(false);
+
+  const exportOffersToCsv = () => {
+    try {
+      setIsExportingOffers(true);
+      const escapeCsvField = (value) => {
+        if (value === null || value === undefined) return "";
+        const str = String(value);
+        if (/[",\r\n]/.test(str)) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const header = [
+        "id",
+        "title",
+        "category",
+        "status",
+        "startDate",
+        "endDate",
+        "totalPrice",
+        "productsCount",
+        "loyaltyRewardEnabled",
+        "createdAt",
+      ];
+
+      const lines = [
+        header.join(","),
+        ...filteredOffers.map((offer) =>
+          [
+            getOfferActionId(offer),
+            offer?.title,
+            offer?.category,
+            getOfferDisplayStatus(offer),
+            toDateInputValue(offer?.startDate),
+            toDateInputValue(offer?.endDate),
+            offer?.totalPrice ?? 0,
+            Array.isArray(offer?.selectedProducts) ? offer.selectedProducts.length : 0,
+            offer?.loyaltyRewardEnabled ? "Yes" : "No",
+            offer?.createdAt,
+          ]
+            .map(escapeCsvField)
+            .join(","),
+        ),
+      ];
+
+      const csvContent = lines.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const today = new Date().toISOString().split("T")[0];
+      const safeQuery = String(query || "").trim().replace(/[^\w-]+/g, "_").slice(0, 40);
+      const filename = safeQuery ? `offers_${safeQuery}_${today}.csv` : `offers_${today}.csv`;
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExportingOffers(false);
+    }
+  };
 
   const totalPages = Math.max(1, Math.ceil(filteredOffers.length / OFFERS_PER_PAGE));
   const paginatedOffers = useMemo(() => {
@@ -491,6 +556,14 @@ export default function MerchantOffersPage() {
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isExportingOffers}
+                  onClick={exportOffersToCsv}
+                  className="h-9 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[11px] text-[#666] inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  <Download size={12} /> Export CSV
+                </button>
                 <button 
                   onClick={() => {
                     if (!hasProducts) {

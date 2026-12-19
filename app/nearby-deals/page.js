@@ -423,7 +423,10 @@ function NearbyDealsPageContent() {
   const [activeView, setActiveView] = useState("grid");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [distanceRadius, setDistanceRadius] = useState(50);
+  const [debouncedDistanceRadius, setDebouncedDistanceRadius] = useState(50);
   const [priceRange, setPriceRange] = useState(5000);
+  const [debouncedPriceRange, setDebouncedPriceRange] = useState(5000);
+  const [resetNonce, setResetNonce] = useState(0);
   const [userCoordinates, setUserCoordinates] = useState(null);
   const [locationStatus, setLocationStatus] = useState("detecting");
   const [locationError, setLocationError] = useState("");
@@ -631,6 +634,20 @@ function NearbyDealsPageContent() {
   }, []);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedDistanceRadius(distanceRadius);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [distanceRadius]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedPriceRange(priceRange);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [priceRange]);
+
+  useEffect(() => {
     const loadNearbyOffers = async () => {
       const fetchSeq = ++nearbyFetchSeqRef.current;
       setLoadingOffers(true);
@@ -671,13 +688,13 @@ function NearbyDealsPageContent() {
         const response = await getNearbyOffers({
           lat: fetchLat,
           lng: fetchLng,
-          radiusKm: distanceRadius,
+          radiusKm: debouncedDistanceRadius,
           location: locationForRequest || undefined,
           q: query || undefined,
           category: selectedCategory || undefined,
           sort: sortBy,
-          maxPrice: priceRange < 5000 ? priceRange : undefined,
-          applyPriceFilter: priceRange < 5000,
+          maxPrice: debouncedPriceRange < 5000 ? debouncedPriceRange : undefined,
+          applyPriceFilter: debouncedPriceRange < 5000,
           offerTypes: selectedTypeLabels.join(","),
           topDiscountOnly: topDiscountOnly,
           activeNowOnly: activeNowOnly,
@@ -695,7 +712,7 @@ function NearbyDealsPageContent() {
           : primaryRows;
         const strictRows = hasCoordinateSearch
           ? distanceResolvedRows.filter((row) =>
-              isWithinRadius(row, distanceRadius) || offerMatchesLocation(row, location),
+              isWithinRadius(row, debouncedDistanceRadius) || offerMatchesLocation(row, location),
             )
           : distanceResolvedRows;
 
@@ -760,8 +777,9 @@ function NearbyDealsPageContent() {
     loadNearbyOffers();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    distanceRadius,
-    priceRange,
+    debouncedDistanceRadius,
+    debouncedPriceRange,
+    resetNonce,
     location,
     query,
     isStrictMode,
@@ -917,12 +935,17 @@ function NearbyDealsPageContent() {
   const clearAllFilters = () => {
     setIsStrictMode(false);
     setDistanceRadius(50);
+    setDebouncedDistanceRadius(50);
     setPriceRange(5000);
+    setDebouncedPriceRange(5000);
     setTopDiscountOnly(false);
     setActiveNowOnly(false);
     setSortBy("nearest");
     setSelectedOfferTypes({ ...DEFAULT_OFFER_TYPES });
-    router.push('/nearby-deals');
+    setDisplayLimit(16);
+    setError("");
+    setResetNonce((prev) => prev + 1);
+    router.replace('/nearby-deals', { scroll: false });
   };
   const handleClearAllFilters = clearAllFilters;
 
@@ -1288,23 +1311,21 @@ function NearbyDealsPageContent() {
                   ) : filteredDeals.length === 0 ? (
                     <div className="col-span-full rounded-xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
                       {query ? (
-                        <>No offers found matching "{query}" (check stores and products below).</>
+                        <span>No offers found matching "{query}" (check stores and products below).</span>
                       ) : location ? (
-                        <>No deals found for "{location}".</>
+                        <span>No deals found for "{location}" within {distanceRadius} km.</span>
                       ) : (
-                        <>
-                          <span>No offers found for the selected filters.</span>
-                          <div className="mt-2">
-                            <button
-                              type="button"
-                              onClick={handleClearAllFilters}
-                              className="text-xs font-semibold text-[#157A4F] underline cursor-pointer"
-                            >
-                              Reset filters
-                            </button>
-                          </div>
-                        </>
+                        <span>No offers found for the selected filters.</span>
                       )}
+                      <div className="mt-3">
+                        <button
+                          type="button"
+                          onClick={handleClearAllFilters}
+                          className="inline-flex items-center justify-center rounded-full bg-[#157A4F] px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#116340] transition-colors cursor-pointer"
+                        >
+                          Reset filters (50 km)
+                        </button>
+                      </div>
                     </div>
                   ) : (
                 filteredDeals.slice(0, displayLimit).map((deal, index) => {

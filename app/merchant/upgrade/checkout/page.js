@@ -152,7 +152,7 @@ function CheckoutPageContent() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/upgrade/checkout");
+      router.replace("/merchant-login?redirect=/merchant/upgrade/checkout");
     }
     if (!loading && user && user.accountType !== "merchant") {
       router.replace("/");

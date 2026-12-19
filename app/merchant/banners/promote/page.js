@@ -141,7 +141,7 @@ export default function PromoteBannerPage() {
     }, 400);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [cityInput]);
+  }, [cityInput, coverageScale]);
 
   const addCity = (cityObj) => {
     const city = cityObj.name;
@@ -303,7 +303,7 @@ export default function PromoteBannerPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/banners/promote");
+      router.replace("/merchant-login?redirect=/merchant/banners/promote");
       return;
     }
 
@@ -384,8 +384,14 @@ export default function PromoteBannerPage() {
                               value={scale} 
                               checked={coverageScale === scale} 
                               onChange={() => {
-                                setCoverageScale(scale);
-                                setCityInput("");
+                                if (coverageScale !== scale) {
+                                  setCoverageScale(scale);
+                                  setCityInput("");
+                                  setCitySuggestions([]);
+                                  setTargetCities([]);
+                                  setTargetLocations([]);
+                                  setTargetDailyRates([]);
+                                }
                               }}
                               className="hidden" 
                             />

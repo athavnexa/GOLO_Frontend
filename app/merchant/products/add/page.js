@@ -200,7 +200,7 @@ export default function AddProductPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/products/add");
+      router.replace("/merchant-login?redirect=/merchant/products/add");
       return;
     }
 

@@ -226,11 +226,17 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
 
                           let targetUrl = "/merchant/dashboard";
 
-                          const isOfferNotif = ["order_placed", "order_accepted", "order_rejected", "new_offer", "expiring_offer"].includes(n.type);
+                          const notifText = `${n.title || n.adTitle || ""} ${n.message || ""}`;
+                          const isOrderNotif =
+                            n.type === "order_placed" ||
+                            /claimed\s+your\s+offer|new\s+order/i.test(notifText);
+                          const isOfferNotif = ["order_accepted", "order_rejected", "new_offer", "expiring_offer"].includes(n.type);
                           const isAdNotif = ["wishlist_add", "wishlist_remove"].includes(n.type);
                           const referenceId = n.offerId || n.adId;
 
-                          if (isOfferNotif && referenceId && referenceId !== "order") {
+                          if (isOrderNotif) {
+                            targetUrl = "/merchant/orders";
+                          } else if (isOfferNotif && referenceId && referenceId !== "order") {
                             targetUrl = `/merchant/offers/details?id=${referenceId}`;
                           } else if (isAdNotif && n.adId) {
                             targetUrl = `/product/${n.adId}`;

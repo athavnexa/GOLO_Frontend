@@ -211,7 +211,7 @@ export default function CreateMerchantOfferPage() {
     };
 
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/offers/create");
+      router.replace("/merchant-login?redirect=/merchant/offers/create");
       return;
     }
 

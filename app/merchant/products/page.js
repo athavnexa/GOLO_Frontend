@@ -198,6 +198,15 @@ export default function MerchantProductsPage() {
   };
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      setPage(1);
+      setSearch(trimmed);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
     if (!user || user.accountType !== "merchant") return;
 
     const fetchProducts = async () => {
@@ -361,17 +370,6 @@ export default function MerchantProductsPage() {
                   className="h-9 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[11px] text-[#666] inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
                   <Download size={12} /> Export CSV
-                </button>
-                <button
-                  onClick={() => {
-                    const trimmed = searchInput.trim();
-                    setPage(1);
-                    setSearchInput(trimmed);
-                    setSearch(trimmed);
-                  }}
-                  className="h-9 rounded-[8px] border border-[#e2e2e2] bg-white px-4 text-[11px] text-[#666]"
-                >
-                  Apply Search
                 </button>
                 {!hasSelectedActiveProducts && (
                   <button

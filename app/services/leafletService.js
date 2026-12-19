@@ -108,7 +108,7 @@ export async function searchLocations(query, options = {}) {
 
     if (!response.ok) {
       console.error("❌ [searchLocations] API error - Status:", response.status, response.statusText);
-      return getLocalSearchResults(query); // Fallback to local search
+      return getLocalSearchResults(query, options.scale); // Fallback to local search
     }
 
     const data = await response.json();
@@ -116,7 +116,7 @@ export async function searchLocations(query, options = {}) {
     
     if (!data || data.length === 0) {
       console.log("⚠️  [searchLocations] No results from API, trying local search");
-      return getLocalSearchResults(query);
+      return getLocalSearchResults(query, options.scale);
     }
     
     // Our backend already formats the results nicely
@@ -145,36 +145,65 @@ export async function searchLocations(query, options = {}) {
     }
     
     console.log("🔄 [searchLocations] Falling back to local search");
-    return getLocalSearchResults(query);
+    return getLocalSearchResults(query, options.scale);
   }
 }
 
+function calculateFallbackBannerRate(population) {
+  if (!population || population < 50000) return 200;
+  if (population < 100000) return 300;
+  if (population < 200000) return 500;
+  if (population < 500000) return 800;
+  if (population < 1000000) return 1200;
+  if (population < 5000000) return 2000;
+  return 3000;
+}
+
 /**
- * Fallback local search with mock data for common Indian locations
+ * Fallback local search with bucket-aware population & dailyRate for common Indian locations
  */
-function getLocalSearchResults(query) {
-  const q = query.toLowerCase().trim();
-  console.log("🏠 [getLocalSearchResults] Using local fallback for:", q);
-  
-  const indianCities = [
-    { name: 'Kolhapur', displayName: 'Kolhapur, Maharashtra, India', aliases: ['kolhapur', 'kholapur', 'kolhapur city'], lat: 16.7050, lng: 73.7308 },
-    { name: 'Pune', displayName: 'Pune, Maharashtra, India', aliases: ['pune', 'poona'], lat: 18.5204, lng: 73.8567 },
-    { name: 'Mumbai', displayName: 'Mumbai, Maharashtra, India', aliases: ['mumbai', 'bombay'], lat: 19.0760, lng: 72.8777 },
-    { name: 'Bangalore', displayName: 'Bangalore, Karnataka, India', aliases: ['bangalore', 'bengaluru'], lat: 12.9716, lng: 77.5946 },
-    { name: 'Delhi', displayName: 'Delhi, India', aliases: ['delhi', 'new delhi'], lat: 28.7041, lng: 77.1025 },
-    { name: 'Hyderabad', displayName: 'Hyderabad, Telangana, India', aliases: ['hyderabad'], lat: 17.3850, lng: 78.4867 },
-    { name: 'Chennai', displayName: 'Chennai, Tamil Nadu, India', aliases: ['chennai'], lat: 13.0827, lng: 80.2707 },
-    { name: 'Ahmedabad', displayName: 'Ahmedabad, Gujarat, India', aliases: ['ahmedabad'], lat: 23.0225, lng: 72.5714 },
-    { name: 'Jaipur', displayName: 'Jaipur, Rajasthan, India', aliases: ['jaipur'], lat: 26.9124, lng: 75.7873 },
-    { name: 'Lucknow', displayName: 'Lucknow, Uttar Pradesh, India', aliases: ['lucknow'], lat: 26.8467, lng: 80.9462 },
-    { name: 'Sangli', displayName: 'Sangli, Maharashtra, India', aliases: ['sangli'], lat: 16.8524, lng: 74.5815 },
-    { name: 'Ichalkaranji', displayName: 'Ichalkaranji, Maharashtra, India', aliases: ['ichalkaranji'], lat: 16.6987, lng: 74.4685 },
-    { name: 'Solapur', displayName: 'Solapur, Maharashtra, India', aliases: ['solapur'], lat: 17.6599, lng: 75.9064 },
-    { name: 'Nashik', displayName: 'Nashik, Maharashtra, India', aliases: ['nashik', 'nasik'], lat: 20.0110, lng: 73.7898 },
+function getLocalSearchResults(query, scale = null) {
+  const q = query.toLowerCase().trim().replace(/\s+district$/i, '');
+  console.log("🏠 [getLocalSearchResults] Using local fallback for:", q, "scale:", scale);
+
+  const indianDistricts = [
+    { name: 'Kolhapur District', displayName: 'Kolhapur District, Maharashtra, India', aliases: ['kolhapur', 'kholapur'], lat: 16.7050, lng: 74.2433, population: 3876001 },
+    { name: 'Sangli District', displayName: 'Sangli District, Maharashtra, India', aliases: ['sangli'], lat: 16.8524, lng: 74.5815, population: 2822143 },
+    { name: 'Satara District', displayName: 'Satara District, Maharashtra, India', aliases: ['satara'], lat: 17.6805, lng: 73.9916, population: 3003741 },
+    { name: 'Pune District', displayName: 'Pune District, Maharashtra, India', aliases: ['pune', 'poona'], lat: 18.5204, lng: 73.8567, population: 9429408 },
+    { name: 'Mumbai District', displayName: 'Mumbai District, Maharashtra, India', aliases: ['mumbai', 'bombay'], lat: 19.0760, lng: 72.8777, population: 12442373 },
+    { name: 'Solapur District', displayName: 'Solapur District, Maharashtra, India', aliases: ['solapur'], lat: 17.6599, lng: 75.9064, population: 4317756 },
+    { name: 'Nashik District', displayName: 'Nashik District, Maharashtra, India', aliases: ['nashik', 'nasik'], lat: 20.0110, lng: 73.7898, population: 6107187 },
+    { name: 'Nagpur District', displayName: 'Nagpur District, Maharashtra, India', aliases: ['nagpur'], lat: 21.1458, lng: 79.0882, population: 4653570 },
+    { name: 'Belagavi District', displayName: 'Belagavi District, Karnataka, India', aliases: ['belagavi', 'belgaum'], lat: 15.8497, lng: 74.4977, population: 4779661 },
   ];
-  
-  // Filter cities that match the query across city name, display name, or aliases
-  const matches = indianCities.filter(city => {
+
+  const indianCities = [
+    { name: 'Kolhapur', displayName: 'Kolhapur, Maharashtra, India', aliases: ['kolhapur', 'kholapur', 'kolhapur city'], lat: 16.7050, lng: 74.2433, population: 549283 },
+    { name: 'Pune', displayName: 'Pune, Maharashtra, India', aliases: ['pune', 'poona'], lat: 18.5204, lng: 73.8567, population: 3124458 },
+    { name: 'Mumbai', displayName: 'Mumbai, Maharashtra, India', aliases: ['mumbai', 'bombay'], lat: 19.0760, lng: 72.8777, population: 12442373 },
+    { name: 'Sangli', displayName: 'Sangli, Maharashtra, India', aliases: ['sangli'], lat: 16.8524, lng: 74.5815, population: 502778 },
+    { name: 'Ichalkaranji', displayName: 'Ichalkaranji, Maharashtra, India', aliases: ['ichalkaranji'], lat: 16.6987, lng: 74.4685, population: 287570 },
+    { name: 'Solapur', displayName: 'Solapur, Maharashtra, India', aliases: ['solapur'], lat: 17.6599, lng: 75.9064, population: 951558 },
+    { name: 'Nashik', displayName: 'Nashik, Maharashtra, India', aliases: ['nashik', 'nasik'], lat: 20.0110, lng: 73.7898, population: 1486053 },
+    { name: 'Satara', displayName: 'Satara, Maharashtra, India', aliases: ['satara'], lat: 17.6805, lng: 73.9916, population: 120161 },
+    { name: 'Miraj', displayName: 'Miraj, Maharashtra, India', aliases: ['miraj'], lat: 16.8735, lng: 74.6465, population: 190000 },
+    { name: 'Jaysingpur', displayName: 'Jaysingpur, Maharashtra, India', aliases: ['jaysingpur'], lat: 16.7797, lng: 74.5576, population: 43000 },
+    { name: 'Karad', displayName: 'Karad, Maharashtra, India', aliases: ['karad'], lat: 17.2855, lng: 74.1839, population: 84000 },
+    { name: 'Kagal', displayName: 'Kagal, Maharashtra, India', aliases: ['kagal'], lat: 16.5772, lng: 74.2647, population: 32845 },
+    { name: 'Gadhinglaj', displayName: 'Gadhinglaj, Maharashtra, India', aliases: ['gadhinglaj'], lat: 16.2272, lng: 74.3489, population: 79997 },
+    { name: 'Warananagar', displayName: 'Warananagar, Maharashtra, India', aliases: ['warananagar'], lat: 16.8964, lng: 74.1989, population: 25000 },
+  ];
+
+  const sourcePool = scale === 'District' ? indianDistricts : indianCities;
+  const scaleFiltered = sourcePool.filter((place) => {
+    if (scale === 'Town') return place.population < 100000;
+    if (scale === 'City') return place.population >= 100000;
+    return true;
+  });
+
+  // Filter locations that match the query across name, display name, or aliases
+  const matches = scaleFiltered.filter(city => {
     const searchable = [city.name, city.displayName, ...(city.aliases || [])].join(" ").toLowerCase();
     return searchable.includes(q);
   });
@@ -191,6 +220,9 @@ function getLocalSearchResults(query) {
       lng: city.lng,
     },
     address: city.displayName,
+    population: city.population,
+    dailyRate: calculateFallbackBannerRate(city.population),
+    type: scale || 'area',
     isLocal: true,
   }));
 }

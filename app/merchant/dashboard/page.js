@@ -62,7 +62,7 @@ function MerchantDashboardContent() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/dashboard");
+      router.replace("/merchant-login?redirect=/merchant/dashboard");
       return;
     }
     if (!loading && user && (user?.accountType || getUserAccountType()) !== "merchant") {

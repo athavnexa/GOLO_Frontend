@@ -12,13 +12,13 @@ export function useRoleProtection(requiredRole) {
     if (loading) return;
 
     if (!user) {
-      router.replace("/login");
+      router.replace(requiredRole === "merchant" ? "/merchant-login" : "/login");
       return;
     }
 
     if (requiredRole && user.accountType !== requiredRole) {
       if (requiredRole === "merchant") {
-        router.replace("/login");
+        router.replace("/merchant-login");
       } else if (requiredRole === "user") {
         router.replace("/merchant/dashboard");
       } else {

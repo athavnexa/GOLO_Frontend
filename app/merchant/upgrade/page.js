@@ -23,7 +23,7 @@ export default function MerchantUpgradePage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/upgrade");
+      router.replace("/merchant-login?redirect=/merchant/upgrade");
     }
     if (!loading && user && user.accountType !== "merchant") {
       router.replace("/");

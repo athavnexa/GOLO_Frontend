@@ -89,7 +89,7 @@ export default function AddNewListingPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/add-new-listing");
+      router.replace("/merchant-login?redirect=/merchant/add-new-listing");
       return;
     }
 

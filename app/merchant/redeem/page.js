@@ -49,7 +49,7 @@ export default function MerchantQRScannerPage() {
   // Check merchant access
   useEffect(() => {
     if (!authLoading && (!user || user.accountType !== "merchant")) {
-      router.push("/login?redirect=/merchant/redeem");
+      router.push("/merchant-login?redirect=/merchant/redeem");
     }
   }, [user, authLoading, router]);
 

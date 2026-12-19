@@ -103,7 +103,7 @@ export default function MerchantContentModerationPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/content-moderation");
+      router.replace("/merchant-login?redirect=/merchant/content-moderation");
       return;
     }
     if (!loading && user && user.accountType !== "merchant") {

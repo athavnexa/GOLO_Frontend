@@ -17,7 +17,7 @@ export default function MerchantAnalyticsPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/analytics");
+      router.replace("/merchant-login?redirect=/merchant/analytics");
       return;
     }
     if (!loading && user && user.accountType !== "merchant") {

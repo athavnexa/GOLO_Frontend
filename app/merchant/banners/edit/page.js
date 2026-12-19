@@ -185,7 +185,7 @@ function MerchantBannerEditContent() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/banners/edit");
+      router.replace("/merchant-login?redirect=/merchant/banners/edit");
       return;
     }
 

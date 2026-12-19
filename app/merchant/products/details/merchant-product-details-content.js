@@ -231,7 +231,7 @@ export default function MerchantProductDetailsContent() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/products/details");
+      router.replace("/merchant-login?redirect=/merchant/products/details");
       return;
     }
 

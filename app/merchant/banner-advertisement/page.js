@@ -58,7 +58,7 @@ export default function MerchantBannerAdvertisementPage() {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login?redirect=/merchant/banner-advertisement");
+      router.replace("/merchant-login?redirect=/merchant/banner-advertisement");
       return;
     }
     if (!loading && user && user.accountType !== "merchant") {

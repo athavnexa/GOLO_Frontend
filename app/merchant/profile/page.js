@@ -33,21 +33,21 @@ import { updateProfile } from "../../lib/api/user";
 import { updateMerchantStoreLocation, getMerchantStoreLocation, getMerchantProfile, updateMerchantProfile, getMerchantLoyaltyLeaderboard, deleteMerchantAccount } from "../../lib/api/merchant";;
 
 const MERCHANT_CATEGORIES = [
-  "Food & Restaurants",
-  "Home Services",
-  "Beauty & Wellness",
-  "Healthcare & Medical",
-  "Hotels & Accommodation",
-  "Shopping & Retail",
-  "Education & Training",
-  "Real Estate",
-  "Events & Entertainment",
-  "Professional Services",
-  "Automotive Services",
-  "Home Improvement",
-  "Fitness & Sports",
-  "Daily Needs & Utilities",
-  "Local Businesses & Vendors",
+  { name: "Food & Restaurants", subcategories: ["Restaurants", "Cafes", "Cloud Kitchens", "Food Delivery Menus"] },
+  { name: "Home Services", subcategories: ["Cleaning", "Plumbing", "Electrical", "Appliance Repair", "Maintenance"] },
+  { name: "Beauty & Wellness", subcategories: ["Salon", "Spa", "Grooming", "Personal Care Services"] },
+  { name: "Healthcare & Medical", subcategories: ["Hospitals", "Clinics", "Pharmacies", "Diagnostics"] },
+  { name: "Hotels & Accommodation", subcategories: ["Hotels", "Lodges", "Stays", "Room Bookings"] },
+  { name: "Shopping & Retail", subcategories: ["Local Shops", "Groceries", "Fashion", "Electronics", "Products"] },
+  { name: "Education & Training", subcategories: ["Schools", "Coaching", "Institutes", "Skill Development"] },
+  { name: "Real Estate", subcategories: ["Property Buying", "Property Selling", "Renting"] },
+  { name: "Events & Entertainment", subcategories: ["Event Planners", "Photographers", "DJs", "Venues"] },
+  { name: "Professional Services", subcategories: ["Legal", "CA", "Consulting", "Freelance Services"] },
+  { name: "Automotive Services", subcategories: ["Car Repair", "Bike Repair", "Servicing", "Rentals"] },
+  { name: "Home Improvement", subcategories: ["Interior Design", "Painting", "Carpentry", "Renovation"] },
+  { name: "Fitness & Sports", subcategories: ["Gyms", "Yoga", "Personal Trainers", "Sports Facilities"] },
+  { name: "Daily Needs & Utilities", subcategories: ["Laundry", "Water Supply", "Gas", "Essential Services"] },
+  { name: "Local Businesses & Vendors", subcategories: ["General Business Listings", "B2B", "B2C", "Marketplace/IndiaMART Style"] },
 ];
 
   function getRenderableImageSrc(src) {
@@ -373,17 +373,24 @@ function MerchantProfileContent({ user, logout, router, initialTab = "Profile Se
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await updateProfile({
+      const normalizedEmail = (formData.email || "").trim().toLowerCase();
+      const currentEmail = (user?.email || "").trim().toLowerCase();
+      const profilePayload = {
         name: formData.username,
-        email: formData.email,
         profile: {
           phone: formData.phone,
         },
-      });
+      };
+      if (normalizedEmail && normalizedEmail !== currentEmail) {
+        profilePayload.email = normalizedEmail;
+      }
+
+      await updateProfile(profilePayload);
 
       const merchantData = {
         storeName: formData.shopName,
         storeCategory: formData.storeCategory,
+        storeSubCategory: formData.storeSubCategory,
         storeLocation: formData.location,
       };
 
@@ -785,7 +792,15 @@ function MerchantProfileContent({ user, logout, router, initialTab = "Profile Se
                         </label>
                         <select
                           value={formData.storeCategory}
-                          onChange={(e) => handleInputChange("storeCategory", e.target.value)}
+                          onChange={(e) => {
+                            const nextCategory = e.target.value;
+                            const nextSubcategories =
+                              MERCHANT_CATEGORIES.find((c) => c.name === nextCategory)?.subcategories || [];
+                            handleInputChange("storeCategory", nextCategory);
+                            if (formData.storeSubCategory && !nextSubcategories.includes(formData.storeSubCategory)) {
+                              handleInputChange("storeSubCategory", "");
+                            }
+                          }}
                           disabled={!isEditMode}
                           className="h-11 w-full rounded-[12px] border border-[#d7dce3] bg-white px-4 text-[14px] text-[#20232b] outline-none transition focus:border-[#ff922d] disabled:bg-[#fafafa]"
                         >
@@ -793,26 +808,47 @@ function MerchantProfileContent({ user, logout, router, initialTab = "Profile Se
                             Select shop category
                           </option>
                           {MERCHANT_CATEGORIES.map((category) => (
-                            <option key={category} value={category}>
-                              {category}
+                            <option key={category.name} value={category.name}>
+                              {category.name}
                             </option>
                           ))}
                         </select>
                       </div>
 
-                      {formData.storeSubCategory && (
-                        <div>
-                          <label className="mb-2.5 block text-[12px] font-bold uppercase tracking-[0.12em] text-[#30343c]">
-                            Store Subcategory
-                          </label>
-                          <input
-                            value={formData.storeSubCategory}
-                            disabled={true}
-                            className="h-11 w-full rounded-[12px] border border-[#d7dce3] bg-[#fafafa] px-4 text-[14px] text-[#20232b] outline-none"
-                          />
-                          <p className="mt-1 text-[11px] text-[#888]">Selected during registration.</p>
-                        </div>
-                      )}
+                      {(() => {
+                        const selectedCategoryObj = MERCHANT_CATEGORIES.find(
+                          (c) => c.name === formData.storeCategory
+                        );
+                        const subcategories = selectedCategoryObj?.subcategories || [];
+                        return (
+                          <div>
+                            <label className="mb-2.5 block text-[12px] font-bold uppercase tracking-[0.12em] text-[#30343c]">
+                              Store Subcategory
+                            </label>
+                            <select
+                              value={formData.storeSubCategory || ""}
+                              onChange={(e) => handleInputChange("storeSubCategory", e.target.value)}
+                              disabled={!isEditMode || !formData.storeCategory}
+                              className="h-11 w-full rounded-[12px] border border-[#d7dce3] bg-white px-4 text-[14px] text-[#20232b] outline-none transition focus:border-[#ff922d] disabled:bg-[#fafafa]"
+                            >
+                              <option value="">
+                                {formData.storeCategory ? "Select subcategory" : "Select shop category first"}
+                              </option>
+                              {formData.storeSubCategory &&
+                                !subcategories.includes(formData.storeSubCategory) && (
+                                  <option value={formData.storeSubCategory}>
+                                    {formData.storeSubCategory}
+                                  </option>
+                                )}
+                              {subcategories.map((sub) => (
+                                <option key={sub} value={sub}>
+                                  {sub}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        );
+                      })()}
 
                       <div>
                         <label className="mb-2.5 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[#30343c]">
