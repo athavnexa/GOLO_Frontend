@@ -1552,6 +1552,8 @@ function NavbarContent({
                               CURRENT_LOCATION_STORAGE_KEY,
                               JSON.stringify({
                                 label: nextLocation,
+                                fullLocation: nextLocation,
+                                city: place.city || "",
                                 coordinates: nextCoordinates,
                                 updatedAt: Date.now(),
                               }),

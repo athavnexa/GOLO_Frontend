@@ -23,9 +23,10 @@ function getAbsoluteUrl(path) {
 // React cache deduplicates the fetch between generateMetadata and NearbyStorePage in the same request
 const getStoreProfile = cache(async (merchantId) => {
   if (!merchantId) return null;
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002";
+  const envUrl = process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "";
+  const baseUrl = envUrl.startsWith("http") ? envUrl.replace(/\/+$/, "") : "http://localhost:3002";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1200);
+  const timer = setTimeout(() => controller.abort(), 600);
 
   try {
     const res = await fetch(`${baseUrl}/merchant/public/${merchantId}/profile`, {

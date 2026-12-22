@@ -244,22 +244,37 @@ function HomeContent() {
   const lng = searchParams.get("lng") || "";
 
   const [storedLocation, setStoredLocation] = useState("");
+  const [storedCoords, setStoredCoords] = useState({ lat: "", lng: "" });
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("golo_current_location");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed?.city) {
-          setStoredLocation(parsed.city);
-        } else if (parsed?.label && parsed.label !== "Current Location") {
-          setStoredLocation(parsed.label.split(",")[0].trim());
+    const syncStoredLocation = () => {
+      try {
+        const stored = localStorage.getItem("golo_current_location");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed?.city) {
+            setStoredLocation(parsed.city);
+          } else if (parsed?.label && parsed.label !== "Current Location") {
+            setStoredLocation(parsed.label);
+          }
+          const cLat = parsed?.coordinates?.lat ?? parsed?.coordinates?.latitude ?? "";
+          const cLng = parsed?.coordinates?.lng ?? parsed?.coordinates?.longitude ?? "";
+          setStoredCoords({
+            lat: cLat !== "" ? String(cLat) : "",
+            lng: cLng !== "" ? String(cLng) : "",
+          });
         }
-      }
-    } catch (e) {}
+      } catch (e) {}
+    };
+
+    syncStoredLocation();
+    window.addEventListener("locationUpdated", syncStoredLocation);
+    return () => window.removeEventListener("locationUpdated", syncStoredLocation);
   }, []);
 
   const activeLocation = selectedLocation || storedLocation || "";
+  const activeLat = lat || storedCoords.lat || "";
+  const activeLng = lng || storedCoords.lng || "";
 
   useEffect(() => {
     if (!loading && user) {
@@ -275,8 +290,8 @@ function HomeContent() {
     'homepage_recommendations',
     activeLocation,
     selectedQuery || '',
-    lat || '',
-    lng || ''
+    activeLat,
+    activeLng
   ];
 
   const { data: rawSections, isLoading } = useApiQuery(
@@ -284,8 +299,8 @@ function HomeContent() {
     () => getHomepageRecommendations({
       location: activeLocation || undefined,
       q: selectedQuery || undefined,
-      lat: lat || undefined,
-      lng: lng || undefined,
+      lat: activeLat || undefined,
+      lng: activeLng || undefined,
     }),
     {
       dedupingInterval: 10000,

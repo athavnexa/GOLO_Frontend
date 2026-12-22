@@ -548,10 +548,10 @@ export default function MerchantRegisterPage() {
                 <div className="space-y-5">
                   {/* Full Name */}
                   <div>
-                    <label className="block text-[12px] font-semibold text-gray-700 mb-1.5">Full Name</label>
+                    <label htmlFor="merchant-register-name" className="block text-[12px] font-semibold text-gray-700 mb-1.5">Full Name</label>
                     <div className="relative">
                       <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                      <input type="text" placeholder="Enter your legal full name"
+                      <input id="merchant-register-name" name="fullName" type="text" autoComplete="name" placeholder="Enter your legal full name"
                         className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-[#157A4F] focus:ring-1 focus:ring-[#157A4F] transition-all text-gray-800 placeholder-gray-400"
                         value={fullName} onChange={(e) => { setFullName(e.target.value); setError(""); }} />
                     </div>
@@ -559,10 +559,10 @@ export default function MerchantRegisterPage() {
 
                   {/* Email Address */}
                   <div>
-                    <label className="block text-[12px] font-semibold text-gray-700 mb-1.5">Email Address</label>
+                    <label htmlFor="merchant-register-email" className="block text-[12px] font-semibold text-gray-700 mb-1.5">Email Address</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                      <input type="email" placeholder="you@business.com"
+                      <input id="merchant-register-email" name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@business.com"
                         className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-[#157A4F] focus:ring-1 focus:ring-[#157A4F] transition-all text-gray-800 placeholder-gray-400"
                         value={storeEmail} onChange={(e) => { setStoreEmail(e.target.value); setError(""); }} />
                     </div>
@@ -570,10 +570,10 @@ export default function MerchantRegisterPage() {
 
                   {/* Mobile Number */}
                   <div>
-                    <label className="block text-[12px] font-semibold text-gray-700 mb-1.5">Mobile Number</label>
+                    <label htmlFor="merchant-register-phone" className="block text-[12px] font-semibold text-gray-700 mb-1.5">Mobile Number</label>
                     <div className="relative">
                       <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                      <input type="tel" placeholder="00000-00000"
+                      <input id="merchant-register-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="00000-00000"
                         className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-[#157A4F] focus:ring-1 focus:ring-[#157A4F] transition-all text-gray-800 placeholder-gray-400"
                         value={contactNumber} onChange={(e) => { setContactNumber(e.target.value); setError(""); }} />
                     </div>
@@ -582,10 +582,10 @@ export default function MerchantRegisterPage() {
                   {/* Passwords Grid */}
                   <div className="grid grid-cols-2 gap-5">
                     <div>
-                      <label className="block text-[12px] font-semibold text-gray-700 mb-1.5">Password</label>
+                      <label htmlFor="merchant-register-password" className="block text-[12px] font-semibold text-gray-700 mb-1.5">Password</label>
                       <div className="relative">
                         <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                        <input type={showPassword ? "text" : "password"} placeholder="••••••••"
+                        <input id="merchant-register-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="••••••••"
                           className="w-full pl-10 pr-10 py-3 bg-white border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-[#157A4F] focus:ring-1 focus:ring-[#157A4F] transition-all text-gray-800 placeholder-gray-400"
                           value={storePassword} onChange={(e) => { setStorePassword(e.target.value); setError(""); }} />
                         <button type="button" onClick={() => setShowPassword(!showPassword)}
@@ -596,10 +596,10 @@ export default function MerchantRegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[12px] font-semibold text-gray-700 mb-1.5">Confirm Password</label>
+                      <label htmlFor="merchant-register-confirm-password" className="block text-[12px] font-semibold text-gray-700 mb-1.5">Confirm Password</label>
                       <div className="relative">
                         <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                        <input type={showConfirmPassword ? "text" : "password"} placeholder="••••••••"
+                        <input id="merchant-register-confirm-password" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" placeholder="••••••••"
                           className="w-full pl-10 pr-10 py-3 bg-white border border-gray-200 rounded-xl text-[13px] focus:outline-none focus:border-[#157A4F] focus:ring-1 focus:ring-[#157A4F] transition-all text-gray-800 placeholder-gray-400"
                           value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError(""); }} />
                         <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}

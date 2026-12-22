@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useState, useRef, useEffect, useMemo } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -118,7 +118,11 @@ const COLOR_PALETTE = [
 ];
 
 export default function CategoryBar({ variant = "choja", preferredCategories = [] }) {
-  return <CategoryBarContent variant={variant} preferredCategories={preferredCategories} />;
+  return (
+    <Suspense fallback={<div className="h-[72px]" />}>
+      <CategoryBarContent variant={variant} preferredCategories={preferredCategories} />
+    </Suspense>
+  );
 }
 
 function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
@@ -144,6 +148,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
   const dropdownRef = useRef(null);
 
   const pathname = normalizeAppPath(usePathname());
+  const searchParams = useSearchParams();
   // Derive active category from URL like /category/Vehicle
   const activeCat = (() => {
     const match = pathname?.match(/^\/category\/([^/?]+)/);
@@ -152,9 +157,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
 
   const activeGolocalCategoryFromUrl = (() => {
     if (pathname !== "/nearby-deals") return null;
-    if (typeof window === "undefined") return null;
-    const params = new URLSearchParams(window.location.search);
-    const category = params.get("category");
+    const category = searchParams?.get("category");
     return category ? decodeURIComponent(category) : null;
   })();
 

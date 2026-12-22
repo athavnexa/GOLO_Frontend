@@ -156,9 +156,14 @@ function NearbyStoreContent({ initialMerchantId }) {
   };
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadMerchantData = async () => {
       const id = merchantId;
       if (!id) {
+        setMerchant(null);
+        setOffers([]);
+        setProducts([]);
         setError("Invalid merchant ID");
         setLoading(false);
         return;
@@ -167,16 +172,21 @@ function NearbyStoreContent({ initialMerchantId }) {
       try {
         setLoading(true);
         setError("");
+        setMerchant(null);
+        setOffers([]);
+        setProducts([]);
 
         // Run all public store endpoints in a single concurrent batch
         const [profileData, locationData, productsData, merchantOffersRes, reviewsRes, followData] = await Promise.all([
           getPublicMerchantProfile(id).catch(() => null),
           getPublicMerchantStoreLocation(id).catch(() => null),
           getPublicMerchantProducts(id, { limit: 100 }).catch(() => null),
-          getNearbyOffers({ merchantId: id }).catch(() => null),
+          getNearbyOffers({ merchantId: id, limit: 100 }).catch(() => null),
           getPublicMerchantReviews(id, { page: 1, limit: 10 }).catch(() => null),
           checkFollowStatus(id).catch(() => ({ success: true, isFollowing: false }))
         ]);
+
+        if (cancelled) return;
 
         if (followData && followData.isFollowing !== undefined) {
           setIsFollowing(followData.isFollowing);
@@ -193,7 +203,12 @@ function NearbyStoreContent({ initialMerchantId }) {
           data?.storeStatus === "presently_inactive" ||
           data?.isStoreActive === false;
 
-        const merchantOffers = isInactiveStore ? [] : extractOffers(merchantOffersRes);
+        const rawOffers = isInactiveStore ? [] : extractOffers(merchantOffersRes);
+        const normalizedTargetId = normalizeId(id);
+        const merchantOffers = rawOffers.filter((offer) => {
+          const offerMerchantId = normalizeId(offer?.merchantId || offer?.merchant?.id || offer?.merchant?.userId);
+          return !offerMerchantId || offerMerchantId === normalizedTargetId;
+        });
         setOffers(merchantOffers);
 
         const firstOfferMerchant = merchantOffers[0]?.merchant || null;
@@ -276,14 +291,20 @@ function NearbyStoreContent({ initialMerchantId }) {
           });
         }
       } catch (err) {
+        if (cancelled) return;
         console.error("Error loading merchant data:", err);
         setError(err?.data?.message || err?.message || "Failed to load merchant data");
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     loadMerchantData();
+    return () => {
+      cancelled = true;
+    };
   }, [merchantId]);
 
   const handleFollow = async () => {
