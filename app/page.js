@@ -245,6 +245,9 @@ function HomeContent() {
 
   const [storedLocation, setStoredLocation] = useState("");
   const [storedCoords, setStoredCoords] = useState({ lat: "", lng: "" });
+  const [locationReady, setLocationReady] = useState(
+    Boolean(selectedLocation || (lat && lng))
+  );
 
   useEffect(() => {
     const syncStoredLocation = () => {
@@ -265,6 +268,7 @@ function HomeContent() {
           });
         }
       } catch (e) {}
+      setLocationReady(true);
     };
 
     syncStoredLocation();
@@ -286,13 +290,15 @@ function HomeContent() {
   }, [user, loading, router, getUserAccountType]);
 
   // SWR Cached Query for instant navigation and smooth revalidation
-  const cacheKey = [
-    'homepage_recommendations',
-    activeLocation,
-    selectedQuery || '',
-    activeLat,
-    activeLng
-  ];
+  const cacheKey = locationReady
+    ? [
+        'homepage_recommendations',
+        activeLocation,
+        selectedQuery || '',
+        activeLat,
+        activeLng
+      ]
+    : null;
 
   const { data: rawSections, isLoading } = useApiQuery(
     cacheKey,
