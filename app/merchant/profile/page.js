@@ -394,22 +394,35 @@ function MerchantProfileContent({ user, logout, router, initialTab = "Profile Se
         storeLocation: formData.location,
       };
 
-      if (merchantPhotoFile) {
-        const reader = new FileReader();
-        const merchantPhotoBase64 = await new Promise((resolve) => {
+      const uploadImageToR2 = async (file, folder) => {
+        try {
+          const uploadForm = new FormData();
+          uploadForm.append("file", file);
+          uploadForm.append("folder", folder);
+          const res = await fetch("/api/media/upload", {
+            method: "POST",
+            body: uploadForm,
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (json?.url) return json.url;
+          }
+        } catch {
+          // Fallback to base64 below if R2 upload fails
+        }
+        return new Promise((resolve) => {
+          const reader = new FileReader();
           reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(merchantPhotoFile);
+          reader.readAsDataURL(file);
         });
-        merchantData.profilePhoto = merchantPhotoBase64;
+      };
+
+      if (merchantPhotoFile) {
+        merchantData.profilePhoto = await uploadImageToR2(merchantPhotoFile, "merchants/profile");
       }
 
       if (shopPhotoFile) {
-        const reader = new FileReader();
-        const shopPhotoBase64 = await new Promise((resolve) => {
-          reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(shopPhotoFile);
-        });
-        merchantData.shopPhoto = shopPhotoBase64;
+        merchantData.shopPhoto = await uploadImageToR2(shopPhotoFile, "merchants/shop");
       }
 
       await updateMerchantProfile(merchantData);

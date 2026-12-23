@@ -300,6 +300,22 @@ function HomeContent() {
       ]
     : null;
 
+  const [cachedSections, setCachedSections] = useState([]);
+
+  useEffect(() => {
+    if (!locationReady) return;
+    try {
+      const storageKey = `ajubaju_hp_sections:${(activeLocation || 'default').toLowerCase()}`;
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setCachedSections(parsed);
+        }
+      }
+    } catch {}
+  }, [locationReady, activeLocation]);
+
   const { data: rawSections, isLoading } = useApiQuery(
     cacheKey,
     () => getHomepageRecommendations({
@@ -309,12 +325,25 @@ function HomeContent() {
       lng: activeLng || undefined,
     }),
     {
-      dedupingInterval: 10000,
+      dedupingInterval: 2000,
+      revalidateOnMount: true,
     }
   );
 
+  useEffect(() => {
+    if (!locationReady || !Array.isArray(rawSections) || rawSections.length === 0) return;
+    try {
+      const storageKey = `ajubaju_hp_sections:${(activeLocation || 'default').toLowerCase()}`;
+      localStorage.setItem(storageKey, JSON.stringify(rawSections));
+    } catch {}
+  }, [locationReady, activeLocation, rawSections]);
+
+  const effectiveRawSections = Array.isArray(rawSections) && rawSections.length > 0
+    ? rawSections
+    : cachedSections;
+
   const dynamicSections = useMemo(() => {
-    return (Array.isArray(rawSections) ? rawSections : []).map(section => ({
+    return (Array.isArray(effectiveRawSections) ? effectiveRawSections : []).map(section => ({
       ...section,
       items: (section.products || []).map((p, index) => {
         const isShop = p.type === 'shop' || p.type === 'merchant';
@@ -347,7 +376,7 @@ function HomeContent() {
         };
       })
     })).filter(s => s.items.length > 0);
-  }, [rawSections]);
+  }, [effectiveRawSections]);
 
   const isLoadingRows = isLoading && dynamicSections.length === 0;
 
