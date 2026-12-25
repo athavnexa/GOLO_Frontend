@@ -248,17 +248,12 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
       const nextParams = new URLSearchParams();
       nextParams.set("category", categoryName);
 
-      const currentParams =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search)
-          : null;
-
-      const currentLocation = currentParams?.get("location");
+      const currentLocation = searchParams?.get("location");
       if (currentLocation) {
         nextParams.set("location", currentLocation);
       }
 
-      const currentQuery = currentParams?.get("q");
+      const currentQuery = searchParams?.get("q");
       if (currentQuery) {
         nextParams.set("q", currentQuery);
       }
@@ -351,9 +346,9 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
   const iconLabelGap = isMobile ? "3px" : "5px";
   const iconSize = isMobile ? "32px" : "40px";
   const iconGlyphSize = isMobile ? 15 : 18;
-  const labelMinHeight = isMobile ? "18px" : "32px";
+  const labelMinHeight = isMobile ? "28px" : "32px";
   const pillPadding = isMobile ? "4px 2px" : "8px 4px";
-  const pillWidth = isMobile ? "70px" : "106px";
+  const pillWidth = isMobile ? "84px" : "106px";
 
   const pillBaseStyle = {
     display: "flex",
@@ -364,10 +359,10 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
     background: "transparent",
     border: "none",
     cursor: "pointer",
-    flex: isMobile ? "0 0 70px" : "1 1 0",
-    width: isMobile ? "70px" : "auto",
-    minWidth: isMobile ? "70px" : 0,
-    maxWidth: isMobile ? "70px" : "none",
+    flex: isMobile ? "0 0 84px" : "1 1 0",
+    width: isMobile ? "84px" : "auto",
+    minWidth: isMobile ? "84px" : 0,
+    maxWidth: isMobile ? "84px" : "none",
     flexShrink: isMobile ? 0 : 1,
     padding: pillPadding,
     boxSizing: "border-box",
@@ -460,12 +455,12 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                   <span
                     className="golo-cat-label"
                     style={{
-                      display: isMobile ? "flex" : (isSingleWord ? "block" : "-webkit-box"),
+                      display: isSingleWord ? "block" : "-webkit-box",
                       alignItems: "center",
                       justifyContent: "center",
-                      WebkitLineClamp: isMobile ? 1 : (isSingleWord ? 1 : 2),
+                      WebkitLineClamp: isSingleWord ? 1 : 2,
                       WebkitBoxOrient: "vertical",
-                      whiteSpace: isMobile ? "nowrap" : (isSingleWord ? "nowrap" : "normal"),
+                      whiteSpace: isSingleWord ? "nowrap" : "normal",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       wordBreak: "normal",
@@ -486,8 +481,8 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                       style={{
                         overflow: "hidden",
                         textOverflow: "ellipsis",
-                        whiteSpace: isMobile ? "nowrap" : (isSingleWord ? "nowrap" : "normal"),
-                        display: isMobile ? "inline-block" : "inline",
+                        whiteSpace: isSingleWord ? "nowrap" : "normal",
+                        display: "inline",
                         maxWidth: "100%",
                       }}
                     >

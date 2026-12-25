@@ -213,30 +213,71 @@ export default function Footer() {
       </div>
 
       {/* SEO Popular Categories & Classifieds Directory Section */}
-      <div className="border-t border-[#d88c1b] py-8 px-6">
-        <div className="mx-auto max-w-[1200px]">
-          <h4 className="text-[14px] font-extrabold text-[#241a07] mb-3 uppercase tracking-wider">
-            Popular Local Deals &amp; Offers
-          </h4>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6 text-[13px] font-medium text-[#4c3a16]">
-            <Link href="/nearby-deals?category=Food%20%26%20Restaurants" className="hover:text-[#111] transition-colors">Food &amp; Restaurants</Link>
-            <Link href="/nearby-deals?category=Shopping%20%26%20Retail" className="hover:text-[#111] transition-colors">Shopping &amp; Retail</Link>
-            <Link href="/nearby-deals?category=Beauty%20%26%20Wellness" className="hover:text-[#111] transition-colors">Beauty &amp; Wellness</Link>
-            <Link href="/nearby-deals?category=Healthcare%20%26%20Medical" className="hover:text-[#111] transition-colors">Healthcare &amp; Medical</Link>
-            <Link href="/nearby-deals?category=Home%20Services" className="hover:text-[#111] transition-colors">Home Services</Link>
-            <Link href="/nearby-deals?category=Daily%20Needs%20%26%20Utilities" className="hover:text-[#111] transition-colors">Daily Needs &amp; Utilities</Link>
-          </div>
+      <div className="border-t border-[#d88c1b]">
+        <div className="mx-auto max-w-[1200px] px-6 py-10 lg:px-8">
+          <div className="grid gap-10 lg:grid-cols-2">
+            {/* AjuBaju Local Deals & Offers (All 15 categories in 3 balanced columns) */}
+            <div>
+              <h4 className="text-[16px] font-extrabold text-[#241a07] mb-5 tracking-tight">
+                Popular Local Deals &amp; Offers
+              </h4>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 text-[13.5px] font-medium text-[#4c3a16]">
+                <ul className="space-y-3">
+                  <li><Link href="/nearby-deals?category=Food%20%26%20Restaurants" className="hover:text-[#111] transition-colors">Food &amp; Restaurants</Link></li>
+                  <li><Link href="/nearby-deals?category=Home%20Services" className="hover:text-[#111] transition-colors">Home Services</Link></li>
+                  <li><Link href="/nearby-deals?category=Beauty%20%26%20Wellness" className="hover:text-[#111] transition-colors">Beauty &amp; Wellness</Link></li>
+                  <li><Link href="/nearby-deals?category=Healthcare%20%26%20Medical" className="hover:text-[#111] transition-colors">Healthcare &amp; Medical</Link></li>
+                  <li><Link href="/nearby-deals?category=Hotels%20%26%20Accommodation" className="hover:text-[#111] transition-colors">Hotels &amp; Accommodation</Link></li>
+                </ul>
+                <ul className="space-y-3">
+                  <li><Link href="/nearby-deals?category=Shopping%20%26%20Retail" className="hover:text-[#111] transition-colors">Shopping &amp; Retail</Link></li>
+                  <li><Link href="/nearby-deals?category=Education%20%26%20Training" className="hover:text-[#111] transition-colors">Education &amp; Training</Link></li>
+                  <li><Link href="/nearby-deals?category=Real%20Estate" className="hover:text-[#111] transition-colors">Real Estate</Link></li>
+                  <li><Link href="/nearby-deals?category=Events%20%26%20Entertainment" className="hover:text-[#111] transition-colors">Events &amp; Entertainment</Link></li>
+                  <li><Link href="/nearby-deals?category=Professional%20Services" className="hover:text-[#111] transition-colors">Professional Services</Link></li>
+                </ul>
+                <ul className="space-y-3">
+                  <li><Link href="/nearby-deals?category=Automotive%20Services" className="hover:text-[#111] transition-colors">Automotive Services</Link></li>
+                  <li><Link href="/nearby-deals?category=Home%20Improvement" className="hover:text-[#111] transition-colors">Home Improvement</Link></li>
+                  <li><Link href="/nearby-deals?category=Fitness%20%26%20Sports" className="hover:text-[#111] transition-colors">Fitness &amp; Sports</Link></li>
+                  <li><Link href="/nearby-deals?category=Daily%20Needs%20%26%20Utilities" className="hover:text-[#111] transition-colors">Daily Needs &amp; Utilities</Link></li>
+                  <li><Link href="/nearby-deals?category=Local%20Businesses%20%26%20Vendors" className="hover:text-[#111] transition-colors">Local Businesses &amp; Vendors</Link></li>
+                </ul>
+              </div>
+            </div>
 
-          <h4 className="text-[14px] font-extrabold text-[#241a07] mb-3 uppercase tracking-wider">
-            Choja Classifieds Marketplace
-          </h4>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-medium text-[#4c3a16]">
-            <Link href="/category/Mobiles" className="hover:text-[#111] transition-colors">Mobiles</Link>
-            <Link href="/category/Vehicle" className="hover:text-[#111] transition-colors">Vehicle</Link>
-            <Link href="/category/Property" className="hover:text-[#111] transition-colors">Property</Link>
-            <Link href="/category/Electronics%20%26%20Home%20Appliances" className="hover:text-[#111] transition-colors">Electronics &amp; Home Appliances</Link>
-            <Link href="/category/Furniture" className="hover:text-[#111] transition-colors">Furniture</Link>
-            <Link href="/category/Employment" className="hover:text-[#111] transition-colors">Employment</Link>
+            {/* Choja Classifieds Marketplace (All 18 categories in 3 balanced columns) */}
+            <div>
+              <h4 className="text-[16px] font-extrabold text-[#241a07] mb-5 tracking-tight">
+                Choja Classifieds Marketplace
+              </h4>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 text-[13.5px] font-medium text-[#4c3a16]">
+                <ul className="space-y-3">
+                  <li><Link href="/category/Education" className="hover:text-[#111] transition-colors">Education</Link></li>
+                  <li><Link href="/category/Vehicle" className="hover:text-[#111] transition-colors">Vehicle</Link></li>
+                  <li><Link href="/category/Property" className="hover:text-[#111] transition-colors">Property</Link></li>
+                  <li><Link href="/category/Employment" className="hover:text-[#111] transition-colors">Employment</Link></li>
+                  <li><Link href="/category/Mobiles" className="hover:text-[#111] transition-colors">Mobiles</Link></li>
+                  <li><Link href="/category/Electronics%20%26%20Home%20Appliances" className="hover:text-[#111] transition-colors">Electronics &amp; Home Appliances</Link></li>
+                </ul>
+                <ul className="space-y-3">
+                  <li><Link href="/category/Matrimonial" className="hover:text-[#111] transition-colors">Matrimonial</Link></li>
+                  <li><Link href="/category/Business" className="hover:text-[#111] transition-colors">Business</Link></li>
+                  <li><Link href="/category/Astrology" className="hover:text-[#111] transition-colors">Astrology</Link></li>
+                  <li><Link href="/category/Lost%20%26%20Found" className="hover:text-[#111] transition-colors">Lost &amp; Found</Link></li>
+                  <li><Link href="/category/Service" className="hover:text-[#111] transition-colors">Service</Link></li>
+                  <li><Link href="/category/Personal" className="hover:text-[#111] transition-colors">Personal</Link></li>
+                </ul>
+                <ul className="space-y-3">
+                  <li><Link href="/category/Pets" className="hover:text-[#111] transition-colors">Pets</Link></li>
+                  <li><Link href="/category/Public%20Notice" className="hover:text-[#111] transition-colors">Public Notice</Link></li>
+                  <li><Link href="/category/Travel" className="hover:text-[#111] transition-colors">Travel</Link></li>
+                  <li><Link href="/category/Furniture" className="hover:text-[#111] transition-colors">Furniture</Link></li>
+                  <li><Link href="/category/Greetings%20%26%20Tributes" className="hover:text-[#111] transition-colors">Greetings &amp; Tributes</Link></li>
+                  <li><Link href="/category/Other" className="hover:text-[#111] transition-colors">Other</Link></li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
       </div>

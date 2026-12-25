@@ -176,15 +176,15 @@ function NearbyStoreContent({ initialMerchantId }) {
         setOffers([]);
         setProducts([]);
 
-        // Run all public store endpoints in a single concurrent batch
-        const [profileData, locationData, productsData, merchantOffersRes, reviewsRes, followData] = await Promise.all([
+        // Run all public store endpoints in a single concurrent batch (location is included in profile)
+        const [profileData, productsData, merchantOffersRes, reviewsRes, followData] = await Promise.all([
           getPublicMerchantProfile(id).catch(() => null),
-          getPublicMerchantStoreLocation(id).catch(() => null),
           getPublicMerchantProducts(id, { limit: 100 }).catch(() => null),
           getNearbyOffers({ merchantId: id, limit: 100 }).catch(() => null),
           getPublicMerchantReviews(id, { page: 1, limit: 10 }).catch(() => null),
           checkFollowStatus(id).catch(() => ({ success: true, isFollowing: false }))
         ]);
+        const locationData = null;
 
         if (cancelled) return;
 
@@ -438,7 +438,7 @@ function NearbyStoreContent({ initialMerchantId }) {
             <button 
               onClick={handleFollow} 
               disabled={followLoading}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold transition-all duration-300 shadow-sm disabled:opacity-70 ${isFollowing ? 'bg-[#f1f5f9] text-[#1f2329] border border-[#e2e8f0] hover:bg-[#e2e8f0]' : 'bg-[#157a4f] text-white hover:bg-[#116340] hover:shadow-md'}`}
+              className={`inline-flex self-start sm:self-auto shrink-0 items-center justify-center gap-2 whitespace-nowrap px-4 py-2 sm:px-5 sm:py-2.5 text-sm sm:text-base rounded-full font-semibold transition-all duration-300 shadow-sm disabled:opacity-70 ${isFollowing ? 'bg-[#f1f5f9] text-[#1f2329] border border-[#e2e8f0] hover:bg-[#e2e8f0]' : 'bg-[#157a4f] text-white hover:bg-[#116340] hover:shadow-md'}`}
             >
               {isFollowing ? (
                   <>

@@ -124,10 +124,73 @@ function NavbarContent({
   const [currentLocationLabel, setCurrentLocationLabel] = useState("");
   const [currentLocationCoordinates, setCurrentLocationCoordinates] =
     useState(null);
+  const router = useRouter();
+  const pathname = normalizeAppPath(usePathname());
   const hasManualLocationRef = useRef(false);
   const hasCurrentLocationAccessRef = useRef(false);
   const urlLocation = searchParams.get("location") || "";
   const [scrolled, setScrolled] = useState(false);
+
+  const applyLocationInPlace = useCallback(
+    (nextLocation, nextCoordinates = null, extra = {}) => {
+      const trimmedLocation = String(nextLocation || "").trim();
+      const hasValidCoords =
+        nextCoordinates &&
+        Number.isFinite(nextCoordinates.lat) &&
+        Number.isFinite(nextCoordinates.lng);
+
+      if (trimmedLocation) {
+        try {
+          localStorage.setItem(
+            CURRENT_LOCATION_STORAGE_KEY,
+            JSON.stringify({
+              label: trimmedLocation,
+              fullLocation: extra.fullLocation || trimmedLocation,
+              city: extra.city || "",
+              coordinates: hasValidCoords ? nextCoordinates : null,
+              updatedAt: Date.now(),
+            }),
+          );
+        } catch {
+          // ignore storage errors
+        }
+      } else {
+        try {
+          localStorage.removeItem(CURRENT_LOCATION_STORAGE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("locationUpdated"));
+
+        const params = new URLSearchParams(window.location.search);
+        if (trimmedLocation) {
+          params.set("location", trimmedLocation);
+        } else {
+          params.delete("location");
+        }
+        if (hasValidCoords) {
+          params.set("lat", String(nextCoordinates.lat));
+          params.set("lng", String(nextCoordinates.lng));
+        } else {
+          params.delete("lat");
+          params.delete("lng");
+        }
+        const qs = params.toString();
+        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+        const currentUrl = `${window.location.pathname}${window.location.search}`;
+
+        if (nextUrl !== currentUrl) {
+          window.location.assign(nextUrl);
+        } else {
+          window.location.reload();
+        }
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -257,7 +320,11 @@ function NavbarContent({
       if (forceUpdate) {
         setLocationLoading(false);
         if (!hasManualLocationRef.current) {
-          runSearch(searchQuery, label, finalCoords);
+          applyLocationInPlace(label, finalCoords, {
+            fullLocation:
+              locationObj.displayName || locationObj.address || label,
+            city: locationObj.city || "",
+          });
         }
       }
     };
@@ -325,7 +392,7 @@ function NavbarContent({
     return () => {
       cancelled = true;
     };
-  }, [urlLocation, searchQuery]);
+  }, [urlLocation, applyLocationInPlace]);
 
   useEffect(() => {
     if (urlLocation) return;
@@ -393,8 +460,6 @@ function NavbarContent({
   const voiceSessionRef = useRef(0);
   const micPermissionCheckedRef = useRef(false);
   const micPermissionGrantedRef = useRef(false);
-  const router = useRouter();
-  const pathname = normalizeAppPath(usePathname());
   const { user, isAuthenticated, logout } = useAuth();
   const logoHref =
     isAuthenticated && user?.accountType === "merchant" ? "/" : "/";
@@ -792,6 +857,45 @@ function NavbarContent({
     if (e.key === "Enter") {
       runSearch();
       setShowSuggestions(false);
+    }
+  };
+
+  const handleLocationKeyDown = (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const trimmed = location.trim();
+    setShowSuggestions(false);
+
+    if (!trimmed) {
+      hasManualLocationRef.current = true;
+      hasCurrentLocationAccessRef.current = false;
+      globalManualLocation = "";
+      applyLocationInPlace("", null);
+      return;
+    }
+
+    const firstMatch = locationSuggestions?.[0];
+    if (firstMatch) {
+      const nextLocation =
+        firstMatch.displayName ||
+        firstMatch.address ||
+        firstMatch.name ||
+        firstMatch.city ||
+        trimmed;
+      const nextCoordinates = firstMatch.coordinates || null;
+      hasManualLocationRef.current = true;
+      hasCurrentLocationAccessRef.current = false;
+      globalManualLocation = nextLocation;
+      setLocation(nextLocation);
+      applyLocationInPlace(nextLocation, nextCoordinates, {
+        fullLocation: nextLocation,
+        city: firstMatch.city || "",
+      });
+    } else {
+      hasManualLocationRef.current = true;
+      hasCurrentLocationAccessRef.current = false;
+      globalManualLocation = trimmed;
+      applyLocationInPlace(trimmed, null);
     }
   };
 
@@ -1471,7 +1575,7 @@ function NavbarContent({
                   type="text"
                   value={location}
                   onChange={(e) => handleLocationChange(e.target.value)}
-                  onKeyDown={handleSearch}
+                  onKeyDown={handleLocationKeyDown}
                   onFocus={() => {
                     setShowSuggestions(true);
                   }}
@@ -1484,10 +1588,11 @@ function NavbarContent({
                   <button
                     onClick={() => {
                       hasManualLocationRef.current = true;
+                      hasCurrentLocationAccessRef.current = false;
                       globalManualLocation = "";
                       setLocation("");
                       setShowSuggestions(false);
-                      runSearch(searchQuery, "");
+                      applyLocationInPlace("", null);
                     }}
                     className="ml-1 shrink-0 text-gray-400 transition opacity-70"
                   >
@@ -1548,22 +1653,15 @@ function NavbarContent({
                               place.city ||
                               "";
                             const nextCoordinates = place.coordinates || null;
-                            localStorage.setItem(
-                              CURRENT_LOCATION_STORAGE_KEY,
-                              JSON.stringify({
-                                label: nextLocation,
-                                fullLocation: nextLocation,
-                                city: place.city || "",
-                                coordinates: nextCoordinates,
-                                updatedAt: Date.now(),
-                              }),
-                            );
-                            window.dispatchEvent(new Event('locationUpdated'));
                             hasManualLocationRef.current = true;
                             hasCurrentLocationAccessRef.current = false;
+                            globalManualLocation = nextLocation;
                             setLocation(nextLocation);
                             setShowSuggestions(false);
-                            runSearch(searchQuery, nextLocation, nextCoordinates);
+                            applyLocationInPlace(nextLocation, nextCoordinates, {
+                              fullLocation: nextLocation,
+                              city: place.city || "",
+                            });
                           }}
                           className="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-gray-100 transition"
                         >
@@ -2036,20 +2134,22 @@ function NavbarContent({
                     onClick={(event) => {
                       event.stopPropagation();
                       hasManualLocationRef.current = true;
+                      hasCurrentLocationAccessRef.current = false;
                       globalManualLocation = "";
                       setLocation("");
                       setShowSuggestions(false);
-                      runSearch(searchQuery, "");
+                      applyLocationInPlace("", null);
                     }}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
                       event.preventDefault();
                       event.stopPropagation();
                       hasManualLocationRef.current = true;
+                      hasCurrentLocationAccessRef.current = false;
                       globalManualLocation = "";
                       setLocation("");
                       setShowSuggestions(false);
-                      runSearch(searchQuery, "");
+                      applyLocationInPlace("", null);
                     }}
                     className="ml-1 text-gray-400"
                     aria-label="Clear location"

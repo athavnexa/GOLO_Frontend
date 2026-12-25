@@ -529,17 +529,31 @@ function NearbyDealsPageContent() {
   }, [query]);
 
   // 1) Initialize from global storage first to prevent "0 offers" blink
+  // and keep coordinates synced when the Navbar location bar changes
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const stored = localStorage.getItem("golo_current_location");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed?.coordinates?.lat && parsed?.coordinates?.lng) {
-          setUserCoordinates(parsed.coordinates);
+    const syncStoredLocation = () => {
+      try {
+        const stored = localStorage.getItem("golo_current_location");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed?.coordinates?.lat && parsed?.coordinates?.lng) {
+            setUserCoordinates({
+              lat: Number(parsed.coordinates.lat),
+              lng: Number(parsed.coordinates.lng),
+            });
+          } else {
+            setUserCoordinates(null);
+          }
+        } else {
+          setUserCoordinates(null);
         }
-      }
-    } catch (e) {}
+      } catch (e) {}
+    };
+
+    syncStoredLocation();
+    window.addEventListener("locationUpdated", syncStoredLocation);
+    return () => window.removeEventListener("locationUpdated", syncStoredLocation);
   }, []);
 
   // 2) Keep coordinates fresh via geolocation watch
@@ -717,7 +731,9 @@ function NearbyDealsPageContent() {
           : distanceResolvedRows;
 
         if (fetchSeq !== nearbyFetchSeqRef.current) return;
-        finalOffers = strictRows.length > 0 ? strictRows : primaryRows;
+        finalOffers = (hasCoordinateSearch || hasLocationQuery)
+          ? strictRows
+          : primaryRows;
       } catch (err) {
         if (fetchSeq !== nearbyFetchSeqRef.current) return;
         console.error("getNearbyOffers failed:", err);

@@ -22,12 +22,12 @@ function formatValidityText(endDate, fallbackText = "") {
   const now = new Date();
   const diffMs = end.getTime() - now.getTime();
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  
+
   if (diffDays < 0) return "Expired";
   if (diffDays === 0) return "Ends Today";
   if (diffDays === 1) return "Ends Tomorrow";
   if (diffDays <= 7) return `Ends in ${diffDays} days`;
-  
+
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `Valid till ${end.getDate()} ${months[end.getMonth()]}`;
 }
@@ -41,7 +41,7 @@ function SectionSkeleton({ title }) {
           {Array.from({ length: 4 }).map((_, index) => (
             <article
               key={`${title}-skeleton-${index}`}
-              className="flex-none overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.05)] w-[260px] min-w-[260px] max-w-[260px] sm:w-[280px] sm:min-w-[280px] sm:max-w-[280px] md:w-[250px] md:min-w-[250px] md:max-w-[250px] lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] flex flex-col"
+              className="flex-none overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.05)] w-[235px] min-w-[235px] max-w-[235px] sm:w-[270px] sm:min-w-[270px] sm:max-w-[270px] md:w-[250px] md:min-w-[250px] md:max-w-[250px] lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] flex flex-col"
             >
               <div className="relative h-[150px] sm:h-[180px] w-full animate-pulse bg-[#dbe3ed]" />
               <div className="flex flex-1 flex-col justify-between bg-[#ffe1a3] p-3 sm:p-3.5 gap-2 min-h-[165px]">
@@ -115,14 +115,20 @@ function SectionCarousel({ title, items, onItemClick }) {
           )}
 
           {canScrollRight && (
-            <button
-              type="button"
-              onClick={() => scrollByAmount(1)}
-              className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#1f2937] shadow-[0_10px_30px_rgba(15,23,42,0.18)] hover:bg-white transition sm:-right-5 sm:h-11 sm:w-11"
-              aria-label={`Scroll ${title} right`}
-            >
-              <ChevronRight size={22} />
-            </button>
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 top-0 bottom-2 z-[5] w-8 bg-gradient-to-l from-[#f4f4f4] to-transparent sm:hidden"
+              />
+              <button
+                type="button"
+                onClick={() => scrollByAmount(1)}
+                className="absolute right-1 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#1f2937] shadow-[0_10px_30px_rgba(15,23,42,0.18)] hover:bg-white transition sm:-right-5 sm:h-11 sm:w-11"
+                aria-label={`Scroll ${title} right`}
+              >
+                <ChevronRight size={22} />
+              </button>
+            </>
           )}
 
           <div
@@ -140,7 +146,7 @@ function SectionCarousel({ title, items, onItemClick }) {
                   key={item.id}
                   href={itemUrl}
                   prefetch={true}
-                  className="group cursor-pointer flex-none snap-start overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition-all duration-300 w-[260px] min-w-[260px] max-w-[260px] sm:w-[280px] sm:min-w-[280px] sm:max-w-[280px] md:w-[250px] md:min-w-[250px] md:max-w-[250px] lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] flex flex-col block"
+                  className="group cursor-pointer flex-none snap-start overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition-all duration-300 w-[235px] min-w-[235px] max-w-[235px] sm:w-[270px] sm:min-w-[270px] sm:max-w-[270px] md:w-[250px] md:min-w-[250px] md:max-w-[250px] lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] flex flex-col block"
                 >
                   <div className="relative h-[150px] sm:h-[180px] w-full overflow-hidden bg-gray-100">
                     <Image
@@ -209,7 +215,7 @@ function SectionCarousel({ title, items, onItemClick }) {
                           </span>
                         )}
 
-                        {item.discountPercent > 0 && (
+                        {item.discountPercent > 0 && !item.badge?.includes('% OFF') && (
                           <span className="text-[10px] font-bold text-[#b45309] bg-[#fde68a] px-1.5 py-0.5 rounded shrink-0">
                             {item.discountPercent}% OFF
                           </span>
@@ -266,8 +272,11 @@ function HomeContent() {
             lat: cLat !== "" ? String(cLat) : "",
             lng: cLng !== "" ? String(cLng) : "",
           });
+        } else {
+          setStoredLocation("");
+          setStoredCoords({ lat: "", lng: "" });
         }
-      } catch (e) {}
+      } catch (e) { }
       setLocationReady(true);
     };
 
@@ -292,12 +301,12 @@ function HomeContent() {
   // SWR Cached Query for instant navigation and smooth revalidation
   const cacheKey = locationReady
     ? [
-        'homepage_recommendations',
-        activeLocation,
-        selectedQuery || '',
-        activeLat,
-        activeLng
-      ]
+      'homepage_recommendations',
+      activeLocation,
+      selectedQuery || '',
+      activeLat,
+      activeLng
+    ]
     : null;
 
   const [cachedSections, setCachedSections] = useState([]);
@@ -311,9 +320,13 @@ function HomeContent() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setCachedSections(parsed);
+          return;
         }
       }
-    } catch {}
+      setCachedSections([]);
+    } catch {
+      setCachedSections([]);
+    }
   }, [locationReady, activeLocation]);
 
   const { data: rawSections, isLoading } = useApiQuery(
@@ -335,7 +348,7 @@ function HomeContent() {
     try {
       const storageKey = `ajubaju_hp_sections:${(activeLocation || 'default').toLowerCase()}`;
       localStorage.setItem(storageKey, JSON.stringify(rawSections));
-    } catch {}
+    } catch { }
   }, [locationReady, activeLocation, rawSections]);
 
   const effectiveRawSections = Array.isArray(rawSections) && rawSections.length > 0
@@ -351,8 +364,8 @@ function HomeContent() {
         const location = p.storeLocation || p.merchantLocation || p.location || p.city || p.merchant?.storeLocation || p.merchant?.city || "";
         const price = p.price !== undefined && p.price !== null && p.price !== "" ? Number(p.price) : null;
         const originalPrice = p.originalPrice !== undefined && p.originalPrice !== null && p.originalPrice !== "" ? Number(p.originalPrice) : null;
-        const discountPercent = p.discountPercent !== undefined && Number(p.discountPercent) > 0 
-          ? Number(p.discountPercent) 
+        const discountPercent = p.discountPercent !== undefined && Number(p.discountPercent) > 0
+          ? Number(p.discountPercent)
           : (price && originalPrice && originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
         const validityText = formatValidityText(p.endDate || p.validUntil || p.expiryDate || p.promotionExpiryText, "");
 
@@ -429,16 +442,16 @@ function HomeContent() {
         ) : (
           <>
             {dynamicSections.map((section, idx) => (
-                <SectionCarousel
-                  key={section.key || idx}
-                  title={section.title}
-                  items={section.items}
-                  onItemClick={(item) => {
-                      if (item.type === 'shop' || item.type === 'merchant') handleShopClick(item);
+              <SectionCarousel
+                key={section.key || idx}
+                title={section.title}
+                items={section.items}
+                onItemClick={(item) => {
+                  if (item.type === 'shop' || item.type === 'merchant') handleShopClick(item);
 
-                      else handleDealClick(item);
-                  }}
-                />
+                  else handleDealClick(item);
+                }}
+              />
             ))}
           </>
         )}

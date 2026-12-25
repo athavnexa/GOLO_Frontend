@@ -184,10 +184,10 @@ function CategoryPageContent() {
 
     const categoryName = decodeURIComponent(params.categoryName || "");
     const subFromUrl = searchParams.get("sub") || "";
-    const location = searchParams.get("location") || "";
+    const urlLocation = searchParams.get("location") || "";
     const q = searchParams.get("q") || "";
-    const lat = searchParams.get("lat") || "";
-    const lng = searchParams.get("lng") || "";
+    const urlLat = searchParams.get("lat") || "";
+    const urlLng = searchParams.get("lng") || "";
 
     const [ads, setAds] = useState([]);
     const [total, setTotal] = useState(0);
@@ -198,6 +198,7 @@ function CategoryPageContent() {
     const [sortOrder, setSortOrder] = useState("desc");
     const [showAuthPrompt, setShowAuthPrompt] = useState(false);
     const [authPromptDescription, setAuthPromptDescription] = useState("Please log in or register to continue.");
+    const [storedLocationLabel, setStoredLocationLabel] = useState("");
     const [gpsLocation, setGpsLocation] = useState(() => {
         if (typeof window !== "undefined") {
             try {
@@ -221,6 +222,44 @@ function CategoryPageContent() {
     const LIMIT = 12;
     const { isAuthenticated } = useAuth();
 
+    const location = urlLocation || storedLocationLabel || "";
+    const lat = urlLat || (gpsLocation?.lat ? String(gpsLocation.lat) : "");
+    const lng = urlLng || (gpsLocation?.lng ? String(gpsLocation.lng) : "");
+
+    // Sync with global Navbar location bar changes
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const syncStoredLocation = () => {
+            try {
+                const stored = localStorage.getItem("golo_current_location");
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    const label = parsed?.city || (parsed?.label !== "Current Location" ? parsed?.label : "") || "";
+                    setStoredLocationLabel(label);
+                    if (parsed?.coordinates?.lat && parsed?.coordinates?.lng) {
+                        setGpsLocation({
+                            lat: Number(parsed.coordinates.lat),
+                            lng: Number(parsed.coordinates.lng),
+                        });
+                    } else {
+                        setGpsLocation(null);
+                    }
+                } else {
+                    setStoredLocationLabel("");
+                    setGpsLocation(null);
+                }
+                setPage(1);
+                setGpsReady(true);
+            } catch (e) {
+                console.error("Error reading stored location:", e);
+            }
+        };
+
+        syncStoredLocation();
+        window.addEventListener("locationUpdated", syncStoredLocation);
+        return () => window.removeEventListener("locationUpdated", syncStoredLocation);
+    }, []);
+
     const requireAuth = (description, callback) => {
         if (!isAuthenticated) {
             setAuthPromptDescription(description);
@@ -230,11 +269,25 @@ function CategoryPageContent() {
         callback?.();
     };
 
-    // Acquire GPS coordinates once on mount
+    // Acquire GPS coordinates once on mount only if no stored/selected location exists
     useEffect(() => {
+        if (typeof window !== "undefined") {
+            try {
+                if (localStorage.getItem("golo_current_location")) {
+                    setGpsReady(true);
+                    return;
+                }
+            } catch (e) {}
+        }
         if ("geolocation" in navigator) {
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
+                    try {
+                        if (localStorage.getItem("golo_current_location")) {
+                            setGpsReady(true);
+                            return;
+                        }
+                    } catch (e) {}
                     setGpsLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
                     setGpsReady(true);
                 },
@@ -276,8 +329,8 @@ function CategoryPageContent() {
                     page: shouldApplySubFilter ? 1 : page,
                     limit: shouldApplySubFilter ? 300 : LIMIT,
                 });
-                // If search returned empty and it was just a loose location/query, fallback to category
-                if ((!response?.success || !(response.data?.ads?.length || response.data?.length)) && !q) {
+                // Only fall back to global category listings when no explicit location or query filter is active
+                if ((!response?.success || !(response.data?.ads?.length || response.data?.length)) && !q && !location) {
                     const fallbackRes = await getAdsByCategory(categoryName, {
                         page: shouldApplySubFilter ? 1 : page,
                         limit: shouldApplySubFilter ? 300 : LIMIT,

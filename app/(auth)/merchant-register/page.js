@@ -580,7 +580,7 @@ export default function MerchantRegisterPage() {
                   </div>
 
                   {/* Passwords Grid */}
-                  <div className="grid grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                     <div>
                       <label htmlFor="merchant-register-password" className="block text-[12px] font-semibold text-gray-700 mb-1.5">Password</label>
                       <div className="relative">

@@ -110,22 +110,64 @@ function RecentListingsContent() {
         }
         return null;
     });
+    const [storedLocationLabel, setStoredLocationLabel] = useState("");
     const [showAuthPrompt, setShowAuthPrompt] = useState(false);
     const { isAuthenticated } = useAuth();
 
     const q = searchParams.get("q") || "";
     const category = searchParams.get("category") || "";
-    const location = searchParams.get("location") || "";
+    const urlLocation = searchParams.get("location") || "";
+    const location = urlLocation || storedLocationLabel || "";
     const latFromUrl = searchParams.get("lat");
     const lngFromUrl = searchParams.get("lng");
     const manualLatitude = latFromUrl ? parseFloat(latFromUrl) : null;
     const manualLongitude = lngFromUrl ? parseFloat(lngFromUrl) : null;
 
-    // Get user location for proximity sorting
+    // Sync with global Navbar location bar changes
     useEffect(() => {
+        if (typeof window === "undefined") return;
+        const syncStoredLocation = () => {
+            try {
+                const stored = localStorage.getItem("golo_current_location");
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    const label = parsed?.city || (parsed?.label !== "Current Location" ? parsed?.label : "") || "";
+                    setStoredLocationLabel(label);
+                    if (parsed?.coordinates?.lat && parsed?.coordinates?.lng) {
+                        setUserLocation({
+                            lat: Number(parsed.coordinates.lat),
+                            lng: Number(parsed.coordinates.lng),
+                        });
+                    } else {
+                        setUserLocation(null);
+                    }
+                } else {
+                    setStoredLocationLabel("");
+                    setUserLocation(null);
+                }
+            } catch (e) {
+                console.error("Error reading stored location:", e);
+            }
+        };
+
+        syncStoredLocation();
+        window.addEventListener("locationUpdated", syncStoredLocation);
+        return () => window.removeEventListener("locationUpdated", syncStoredLocation);
+    }, []);
+
+    // Get user location for proximity sorting only if no stored/selected location exists
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            try {
+                if (localStorage.getItem("golo_current_location")) return;
+            } catch (e) {}
+        }
         if ("geolocation" in navigator) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
+                    try {
+                        if (localStorage.getItem("golo_current_location")) return;
+                    } catch (e) {}
                     setUserLocation({
                         lat: position.coords.latitude,
                         lng: position.coords.longitude
@@ -139,8 +181,8 @@ function RecentListingsContent() {
         }
     }, []);
 
-    const resolvedLat = (manualLatitude !== null || location) ? manualLatitude : userLocation?.lat;
-    const resolvedLng = (manualLongitude !== null || location) ? manualLongitude : userLocation?.lng;
+    const resolvedLat = manualLatitude !== null ? manualLatitude : userLocation?.lat;
+    const resolvedLng = manualLongitude !== null ? manualLongitude : userLocation?.lng;
 
     const isProximitySort = sortValue === "distance_asc";
     const hasLocationFilter = Boolean(location || manualLatitude !== null);
@@ -187,7 +229,15 @@ function RecentListingsContent() {
                     }
                 }
 
-                // Fallback for Nearby: No ads nearby or no location permission
+                // If an explicit location filter is active, strictly show only matching ads
+                if (location) {
+                    return {
+                        success: true,
+                        data: { ads: [], total: 0 },
+                    };
+                }
+
+                // Fallback for Nearby (only when no explicit location filter is set)
                 const fallbackRes = await getAllAds({
                     page: 1,
                     limit: 50,
@@ -249,8 +299,13 @@ function RecentListingsContent() {
                         }
                     }
 
-                    // Universal fallback: If specific search/filter returned 0 ads,
-                    // fall back to recent ads across the platform so visitors never see a dead screen
+                    // If an explicit location filter is active, strictly show only matching ads
+                    // for that location (do NOT fall back to listings from other cities).
+                    if (location) {
+                        return searchRes;
+                    }
+
+                    // Universal fallback (only when no location filter is active):
                     const allAdsFallback = await getAllAds({
                         page: 1,
                         limit: 50,
