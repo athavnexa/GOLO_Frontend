@@ -25,7 +25,37 @@ export async function searchLocations(query, options = {}) {
   try {
     let formatted = [];
 
-    // If scale is NOT provided, use Nominatim for richer local area results (e.g. Tarabai Park)
+    // If scale is NOT provided, use Ola Maps backend proxy (cached in Redis)
+    // Minimum 3 characters to avoid wasting API calls on partial typing.
+    if (!options.scale && query.trim().length >= 3) {
+      const olaController = new AbortController();
+      const olaTimeoutId = setTimeout(() => olaController.abort(), 8000);
+      try {
+        const olaParams = new URLSearchParams({
+          q: query.trim(),
+          limit: String(options.limit || 6),
+        });
+        const olaUrl = `${API_BASE_URL}/regions/autocomplete?${olaParams.toString()}`;
+        const olaResponse = await fetch(olaUrl, {
+          headers: { Accept: "application/json" },
+          signal: olaController.signal,
+          mode: "cors",
+        });
+        clearTimeout(olaTimeoutId);
+
+        if (olaResponse.ok) {
+          const olaData = await olaResponse.json();
+          if (Array.isArray(olaData) && olaData.length > 0) {
+            return olaData;
+          }
+        }
+      } catch (e) {
+        clearTimeout(olaTimeoutId);
+        console.warn("⚠️  [searchLocations] Ola Maps proxy failed, falling back", e);
+      }
+    }
+
+    /* [ROLLBACK TO LEAFLET/NOMINATIM] Uncomment below and comment out the Ola Maps block above to switch back.
     if (!options.scale) {
       const nomController = new AbortController();
       const nomTimeoutId = setTimeout(() => nomController.abort(), 10000);
@@ -38,7 +68,6 @@ export async function searchLocations(query, options = {}) {
           countrycodes: options.country || 'in',
         });
         const nomUrl = `${NOMINATIM_API_BASE}/search?${nomParams.toString()}`;
-
 
         const nomResponse = await fetch(nomUrl, {
           headers: {
@@ -65,16 +94,15 @@ export async function searchLocations(query, options = {}) {
                 type: item.type || item.class || 'area'
               };
             });
-            console.log("✅ [searchLocations] Got", formatted.length, "results from Nominatim");
             return formatted;
           }
         }
-        console.log("⚠️  [searchLocations] No results from Nominatim, falling back to backend API");
       } catch (e) {
         clearTimeout(nomTimeoutId);
         console.warn("⚠️  [searchLocations] Nominatim failed, falling back to backend API", e);
       }
     }
+    */
 
     const params = new URLSearchParams({
       q: query,
@@ -238,6 +266,39 @@ export async function reverseGeocode(lng, lat) {
     return null;
   }
 
+  // Primary: Ola Maps backend proxy (Redis-cached, API key stays server-side)
+  const olaController = new AbortController();
+  const olaTimeoutId = setTimeout(() => olaController.abort(), 8000);
+  try {
+    const olaParams = new URLSearchParams({
+      lat: String(lat),
+      lng: String(lng),
+    });
+    const olaUrl = `${API_BASE_URL}/regions/reverse?${olaParams.toString()}`;
+    const olaResponse = await fetch(olaUrl, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: olaController.signal,
+      mode: "cors",
+    });
+    clearTimeout(olaTimeoutId);
+
+    if (olaResponse.ok) {
+      const olaData = await olaResponse.json();
+      if (olaData && (olaData.label || olaData.city || olaData.displayName)) {
+        return olaData;
+      }
+    }
+    return null;
+  } catch (error) {
+    clearTimeout(olaTimeoutId);
+    if (error.name === "AbortError") {
+      console.warn("⏱️ Ola Maps reverse geocoding timeout");
+    }
+    return null;
+  }
+
+  /* [ROLLBACK TO LEAFLET/NOMINATIM] Uncomment below and comment out the Ola Maps block above to switch back.
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
 
@@ -281,6 +342,7 @@ export async function reverseGeocode(lng, lat) {
     }
     return null;
   }
+  */
 }
 
 /**

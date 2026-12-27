@@ -148,6 +148,7 @@ function NavbarContent({
               fullLocation: extra.fullLocation || trimmedLocation,
               city: extra.city || "",
               coordinates: hasValidCoords ? nextCoordinates : null,
+              source: extra.source || "manual",
               updatedAt: Date.now(),
             }),
           );
@@ -278,6 +279,7 @@ function NavbarContent({
     if (forceUpdate) {
       setLocation("Detecting location...");
       setLocationLoading(true);
+      setLocationErrorMsg("");
     }
 
     let cancelled = false;
@@ -311,6 +313,7 @@ function NavbarContent({
               locationObj.displayName || locationObj.address || label,
             city: locationObj.city || "",
             coordinates: finalCoords,
+            source: "gps",
             updatedAt: Date.now(),
           }),
         );
@@ -324,67 +327,94 @@ function NavbarContent({
             fullLocation:
               locationObj.displayName || locationObj.address || label,
             city: locationObj.city || "",
+            source: "gps",
           });
         }
       }
     };
 
-    const fallbackToIp = async () => {
-      try {
-        const ipLocation = await getIpLocation();
-        if (cancelled) return;
-        if (ipLocation && (ipLocation.city || ipLocation.label)) {
-          applyResolvedLocation(ipLocation, ipLocation.coordinates);
-          return;
-        }
-      } catch (e) {}
-
+    const handleLocationFailure = (errorMessage = "") => {
+      // Do NOT silently fall back to IP-based location: Indian ISPs frequently
+      // report regional gateway cities (e.g. Pune/Mumbai) instead of the user's real city.
       if (cancelled) return;
       if (forceUpdate) {
         setLocationLoading(false);
         setLocation((prev) => (prev === "Detecting location..." ? "" : prev));
+        if (errorMessage) {
+          setLocationErrorMsg(errorMessage);
+          setShowSuggestions(true);
+        }
+      }
+    };
+
+    const resolvePosition = async (position) => {
+      if (cancelled) return;
+      const coordinates = {
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+      };
+      try {
+        const locationDetails = await reverseGeocode(
+          coordinates.lng,
+          coordinates.lat,
+        );
+        if (cancelled) return;
+        if (locationDetails) {
+          setLocationErrorMsg("");
+          applyResolvedLocation(locationDetails, coordinates);
+        } else {
+          handleLocationFailure(
+            "Could not resolve your address. Please pick your area below.",
+          );
+        }
+      } catch {
+        handleLocationFailure(
+          "Could not resolve your address. Please pick your area below.",
+        );
       }
     };
 
     if (!navigator?.geolocation) {
-      fallbackToIp();
+      handleLocationFailure(
+        "Location detection is not supported in this browser.",
+      );
       return () => {
         cancelled = true;
       };
     }
 
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        if (cancelled) return;
-
-        const coordinates = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-
-        try {
-          const locationDetails = await reverseGeocode(
-            coordinates.lng,
-            coordinates.lat,
-          );
-          if (cancelled) return;
-
-          if (locationDetails) {
-            applyResolvedLocation(locationDetails, coordinates);
-          } else {
-            await fallbackToIp();
-          }
-        } catch {
-          await fallbackToIp();
-        }
-      },
-      async (error) => {
+      resolvePosition,
+      (error) => {
         console.warn("⚠️ Geolocation unavailable/denied:", error?.message);
-        await fallbackToIp();
+        if (error?.code === 1) {
+          handleLocationFailure(
+            "Location permission is blocked. Allow location access in your browser settings.",
+          );
+          return;
+        }
+        // Retry once with lower accuracy (helps desktops/laptops indoors)
+        if (forceUpdate) {
+          navigator.geolocation.getCurrentPosition(
+            resolvePosition,
+            () => {
+              handleLocationFailure(
+                "Could not detect your location. Please search your area manually.",
+              );
+            },
+            {
+              enableHighAccuracy: false,
+              timeout: 10000,
+              maximumAge: 60000,
+            },
+          );
+          return;
+        }
+        handleLocationFailure("");
       },
       {
-        enableHighAccuracy: true,
-        timeout: 8000,
+        enableHighAccuracy: forceUpdate,
+        timeout: 12000,
         maximumAge: forceUpdate ? 0 : 5 * 60 * 1000,
       },
     );
@@ -434,6 +464,7 @@ function NavbarContent({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [locationSuggestions, setLocationSuggestions] = useState([]);
   const [locationLoading, setLocationLoading] = useState(false);
+  const [locationErrorMsg, setLocationErrorMsg] = useState("");
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -447,6 +478,7 @@ function NavbarContent({
   const [showSearchHistory, setShowSearchHistory] = useState(false);
 
   const dropdownRef = useRef(null);
+  const locationInputRef = useRef(null);
   const mobileDropdownRef = useRef(null);
   const searchContainerRef = useRef(null);
   const mobileSearchContainerRef = useRef(null);
@@ -671,7 +703,7 @@ function NavbarContent({
     const trimmedLocation = location.trim();
     let active = true;
 
-    if (!trimmedLocation) {
+    if (!trimmedLocation || trimmedLocation.length < 3) {
       setLocationSuggestions(defaultLocationSuggestions.slice(0, 6));
       setLocationLoading(false);
       return;
@@ -699,7 +731,7 @@ function NavbarContent({
           setLocationLoading(false);
         }
       }
-    }, 250);
+    }, 350);
 
     return () => {
       active = false;
@@ -1572,6 +1604,7 @@ function NavbarContent({
                 />
 
                 <input
+                  ref={locationInputRef}
                   type="text"
                   value={location}
                   onChange={(e) => handleLocationChange(e.target.value)}
@@ -1586,15 +1619,18 @@ function NavbarContent({
 
                 {location ? (
                   <button
+                    type="button"
                     onClick={() => {
                       hasManualLocationRef.current = true;
                       hasCurrentLocationAccessRef.current = false;
                       globalManualLocation = "";
                       setLocation("");
-                      setShowSuggestions(false);
-                      applyLocationInPlace("", null);
+                      setLocationErrorMsg("");
+                      setShowSuggestions(true);
+                      locationInputRef.current?.focus();
                     }}
-                    className="ml-1 shrink-0 text-gray-400 transition opacity-70"
+                    className="ml-1 shrink-0 text-gray-400 transition opacity-70 hover:text-gray-600"
+                    aria-label="Clear location"
                   >
                     <X size={14} />
                   </button>
@@ -1634,6 +1670,12 @@ function NavbarContent({
                       </span>
                     </div>
                   </div>
+
+                  {locationErrorMsg ? (
+                    <div className="px-4 py-2 text-xs text-red-600 bg-red-50 border-b border-red-100">
+                      {locationErrorMsg}
+                    </div>
+                  ) : null}
 
                   {locationLoading ? (
                     <div className="px-4 py-3 text-sm text-gray-500">
@@ -2137,8 +2179,8 @@ function NavbarContent({
                       hasCurrentLocationAccessRef.current = false;
                       globalManualLocation = "";
                       setLocation("");
+                      setLocationErrorMsg("");
                       setShowSuggestions(false);
-                      applyLocationInPlace("", null);
                     }}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
@@ -2148,8 +2190,8 @@ function NavbarContent({
                       hasCurrentLocationAccessRef.current = false;
                       globalManualLocation = "";
                       setLocation("");
+                      setLocationErrorMsg("");
                       setShowSuggestions(false);
-                      applyLocationInPlace("", null);
                     }}
                     className="ml-1 text-gray-400"
                     aria-label="Clear location"
