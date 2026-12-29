@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
 import StepProgress from "@/app/components/StepProgress";
 import PostAdForm from "@/app/components/PostAdForm";
 import FormSidebar from "@/app/components/FormSidebar";
 import Footer from "@/app/components/Footer";
+import { useAuth } from "@/app/context/AuthContext";
+import { getAdDraft } from "@/app/lib/adDrafts";
 
 export default function FormContent() {
   // Shared form state
@@ -30,11 +32,78 @@ export default function FormContent() {
   const searchParams = useSearchParams();
   const cat = searchParams.get("cat");
   const sub = searchParams.get("sub");
+  const draftIdParam = searchParams.get("draftId");
+  const { user } = useAuth();
+  const draftUserKey = user?._id || user?.id || user?.email || "guest";
+  const [activeDraftId, setActiveDraftId] = useState(draftIdParam || null);
+  const [loadedDraftNotice, setLoadedDraftNotice] = useState(false);
+  const [draftInitialAd, setDraftInitialAd] = useState(null);
+  const draftSnapshotRef = useRef(null);
   const [templateId, setTemplateId] = useState(() => {
     const templateParam = searchParams.get("template");
     const parsed = Number(templateParam);
     return Number.isFinite(parsed) ? parsed : null;
   });
+
+  // Restore saved draft when navigating from /my-ads?tab=drafts
+  useEffect(() => {
+    if (!draftIdParam) {
+      setActiveDraftId(null);
+      setLoadedDraftNotice(false);
+      setDraftInitialAd(null);
+      return;
+    }
+    const saved = getAdDraft(draftUserKey, draftIdParam);
+    if (!saved) return;
+
+    const categoryName =
+      typeof saved.selectedCategory === "object"
+        ? saved.selectedCategory?.name || saved.selectedCategory?.category || ""
+        : saved.selectedCategory || "";
+    const catDetails =
+      saved.categoryDetails && typeof saved.categoryDetails === "object"
+        ? saved.categoryDetails
+        : {};
+    const validDates = Array.isArray(saved.selectedDates)
+      ? saved.selectedDates
+          .map((d) => (d instanceof Date ? d : new Date(d)))
+          .filter((d) => d instanceof Date && !Number.isNaN(d.getTime()))
+      : [];
+    const imageUrls = Array.isArray(saved.uploadedImages)
+      ? saved.uploadedImages
+          .map((img) => (typeof img === "string" ? img : img?.url || img?.preview || ""))
+          .filter(Boolean)
+      : [];
+
+    setActiveDraftId(saved.id);
+    if (saved.templateId) setTemplateId(Number(saved.templateId));
+    if (Array.isArray(saved.cityDetails)) setCityDetails(saved.cityDetails);
+
+    // Build an initialAd object matching PostAdForm's built-in hydration effect
+    // (no `_id`, so isEditMode stays false while every field & image restores cleanly).
+    setDraftInitialAd({
+      _draft: true,
+      title: saved.title || "",
+      description: saved.description || "",
+      cities: Array.isArray(saved.cities) ? saved.cities : [],
+      images: imageUrls,
+      primaryContact: saved.primaryContact || "",
+      category: categoryName,
+      subCategory: saved.subCategory || catDetails.subCategory || catDetails.listingType || catDetails.type || catDetails.tributeType || "",
+      templateId: Number(saved.templateId) || 1,
+      selectedDates: validDates,
+      price: saved.mobilePrice || catDetails.price || "",
+      categorySpecificData: catDetails,
+      mobileData: { ...catDetails, ...(saved.mobilePrice ? { price: saved.mobilePrice } : {}) },
+      propertyData: {
+        ...catDetails,
+        ...(saved.monthlyRent ? { rent: saved.monthlyRent } : {}),
+        ...(saved.propertyTypeRent ? { propertyType: saved.propertyTypeRent } : {}),
+      },
+      vehicleData: catDetails,
+    });
+    setLoadedDraftNotice(true);
+  }, [draftIdParam, draftUserKey]);
   const initialCategoryAd = useMemo(
     () => (cat || sub ? { category: cat, subCategory: sub } : null),
     [cat, sub],
@@ -101,6 +170,14 @@ export default function FormContent() {
           currentStep={currentStep}
         />
 
+        {loadedDraftNotice && (
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>Editing saved draft:</strong> Your changes will update this draft when you click <strong>Update Draft</strong>.
+            </span>
+          </div>
+        )}
+
         {/* Form Layout */}
         <div className="mt-5 grid grid-cols-1 gap-5 sm:mt-12 lg:grid-cols-3 lg:gap-10">
 
@@ -130,7 +207,8 @@ export default function FormContent() {
               onCategoryDetailsChange={handleCategoryDetailsChange}
               templateId={templateId}
               setTemplateId={setTemplateId}
-              initialAd={initialCategoryAd}
+              initialAd={draftInitialAd || initialCategoryAd}
+              draftSnapshotRef={draftSnapshotRef}
             />
           </div>
 
@@ -154,6 +232,9 @@ export default function FormContent() {
               selectedDates={selectedDates}
               detectedLatitude={detectedLatitude}
               detectedLongitude={detectedLongitude}
+              draftId={activeDraftId}
+              onDraftSaved={(saved) => setActiveDraftId(saved?.id || activeDraftId)}
+              draftSnapshotRef={draftSnapshotRef}
             />
           </div>
 

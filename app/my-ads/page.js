@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import ProfileSidebar from "../components/ProfileSidebar";
@@ -11,11 +11,38 @@ import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
 import { useRoleProtection, LoadingScreen } from "../components/RoleBasedRedirect";
 import { updateAd } from "../lib/api/ads";
-import { getMyAds } from "../lib/api/user";;
+import { getMyAds } from "../lib/api/user";
+import { listAdDrafts, deleteAdDraft } from "../lib/adDrafts";
+import { FileEdit, Trash2, MapPin, Clock } from "lucide-react";
 
-export default function MyAds() {
+const TEMPLATE_LABELS = {
+  1: "Multi-Image Ad",
+  2: "Single-Image Ad",
+  3: "Text-Only Ad",
+};
+
+function formatDraftTime(ts) {
+  if (!ts) return "Just now";
+  const diffMin = Math.floor((Date.now() - Number(ts)) / 60000);
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return new Date(Number(ts)).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function MyAdsContent() {
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get("tab") === "drafts" ? "drafts" : "posted"
+  );
+  const [drafts, setDrafts] = useState([]);
+  const draftUserKey = user?._id || user?.id || user?.email || "guest";
   const { isLoading, isAuthorized } = useRoleProtection("user");
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +64,21 @@ export default function MyAds() {
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const limit = 9;
+
+  useEffect(() => {
+    setActiveTab(searchParams.get("tab") === "drafts" ? "drafts" : "posted");
+  }, [searchParams]);
+
+  useEffect(() => {
+    const loadDrafts = () => setDrafts(listAdDrafts(draftUserKey));
+    loadDrafts();
+    window.addEventListener("chojaDraftsUpdated", loadDrafts);
+    return () => window.removeEventListener("chojaDraftsUpdated", loadDrafts);
+  }, [draftUserKey]);
+
+  const handleDeleteDraft = (draftId) => {
+    setDrafts(deleteAdDraft(draftUserKey, draftId));
+  };
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -80,26 +122,181 @@ export default function MyAds() {
             <div className="rounded-2xl bg-white p-4 shadow-sm sm:rounded-3xl sm:p-10">
 
               {/* Header */}
-              <div className="mb-6 flex flex-col gap-4 md:mb-10 md:flex-row md:items-center md:justify-between md:gap-6">
+              <div className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-center md:justify-between md:gap-6">
                 <div>
                   <h1 className="text-2xl font-semibold text-black sm:text-3xl">
                     My Ads
                   </h1>
                   <p className="text-gray-500 mt-1">
-                    Manage and track your posted ads
+                    Manage your posted ads and saved drafts
                   </p>
                 </div>
+                <Link
+                  href="/post-ad"
+                  className="inline-flex w-fit items-center justify-center rounded-full bg-[#157A4F] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0f5c3a]"
+                >
+                  + Post New Ad
+                </Link>
               </div>
 
+              {/* Tabs */}
+              <div className="mb-6 flex items-center gap-2 border-b border-gray-100 pb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("posted");
+                    router.replace("/my-ads", { scroll: false });
+                  }}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                    activeTab === "posted"
+                      ? "bg-[#157A4F] text-white shadow-sm"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                >
+                  Posted Ads ({ads.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("drafts");
+                    router.replace("/my-ads?tab=drafts", { scroll: false });
+                  }}
+                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+                    activeTab === "drafts"
+                      ? "bg-[#157A4F] text-white shadow-sm"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                >
+                  <span>Drafts</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                      activeTab === "drafts"
+                        ? "bg-white/25 text-white"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {drafts.length}
+                  </span>
+                </button>
+              </div>
+
+              {/* DRAFTS TAB */}
+              {activeTab === "drafts" && (
+                <>
+                  {drafts.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/70 py-16 px-4 text-center">
+                      <FileEdit size={36} className="mb-3 text-gray-400" />
+                      <p className="text-base font-semibold text-gray-700">
+                        No saved drafts yet
+                      </p>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Use the &ldquo;Save Draft&rdquo; button while creating an ad to pick up right where you left off.
+                      </p>
+                      <Link
+                        href="/post-ad"
+                        className="mt-5 rounded-full bg-[#157A4F] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0f5c3a]"
+                      >
+                        Create an Ad
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+                      {drafts.map((draft) => {
+                        const previewImg =
+                          Array.isArray(draft.uploadedImages) && draft.uploadedImages.length > 0
+                            ? draft.uploadedImages[0]
+                            : null;
+                        const categoryLabel =
+                          typeof draft.selectedCategory === "object"
+                            ? draft.selectedCategory?.name || draft.selectedCategory?.category || ""
+                            : draft.selectedCategory || "";
+
+                        return (
+                          <div
+                            key={draft.id}
+                            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition hover:border-[#157A4F]/50 hover:shadow-md"
+                          >
+                            <div>
+                              <div className="relative h-36 w-full bg-gradient-to-br from-emerald-50 to-amber-50/60 flex items-center justify-center overflow-hidden">
+                                {previewImg ? (
+                                  <img
+                                    src={previewImg}
+                                    alt={draft.title || "Draft preview"}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <FileEdit size={28} className="text-[#157A4F]/50" />
+                                )}
+                                <span className="absolute left-3 top-3 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 shadow-xs">
+                                  Draft
+                                </span>
+                                <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-gray-700 shadow-xs">
+                                  {TEMPLATE_LABELS[draft.templateId] || `Template ${draft.templateId}`}
+                                </span>
+                              </div>
+
+                              <div className="p-4">
+                                <h3 className="line-clamp-1 text-base font-semibold text-gray-900">
+                                  {draft.title || "Untitled Draft"}
+                                </h3>
+                                {categoryLabel && (
+                                  <p className="mt-1 text-xs font-medium text-[#157A4F]">
+                                    {categoryLabel}
+                                  </p>
+                                )}
+                                <p className="mt-1.5 line-clamp-2 text-xs text-gray-500">
+                                  {draft.description || "No description added yet."}
+                                </p>
+                                <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-gray-400">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Clock size={12} />
+                                    Saved {formatDraftTime(draft.updatedAt)}
+                                  </span>
+                                  {Array.isArray(draft.cities) && draft.cities.length > 0 && (
+                                    <span className="inline-flex items-center gap-1 truncate max-w-[140px]">
+                                      <MapPin size={12} />
+                                      {draft.cities[0]}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 border-t border-gray-100 bg-gray-50/70 p-3">
+                              <Link
+                                href={`/post-ad/form?template=${draft.templateId || 1}&draftId=${encodeURIComponent(draft.id)}`}
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#157A4F] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0f5c3a]"
+                              >
+                                <FileEdit size={13} />
+                                Continue Editing
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteDraft(draft.id)}
+                                className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white p-2 text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                                title="Delete draft"
+                                aria-label="Delete draft"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+
               {/* Loading State */}
-              {loading && (
+              {activeTab === "posted" && loading && (
                 <div className="flex justify-center py-20">
                   <p className="text-gray-500">Loading your ads...</p>
                 </div>
               )}
 
               {/* Empty State */}
-              {!loading && ads.length === 0 && (
+              {activeTab === "posted" && !loading && ads.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-20">
                   <p className="text-gray-500 text-lg mb-4">You haven&apos;t posted any ads yet</p>
                   <Link
@@ -112,7 +309,7 @@ export default function MyAds() {
               )}
 
               {/* Ads Grid */}
-              {!loading && ads.length > 0 && (
+              {activeTab === "posted" && !loading && ads.length > 0 && (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8 xl:grid-cols-3">
                   {ads.map((ad) => (
                     <AdCard
@@ -143,7 +340,7 @@ export default function MyAds() {
               )}
 
               {/* Pagination */}
-              {!loading && totalPages > 1 && (
+              {activeTab === "posted" && !loading && totalPages > 1 && (
                 <div className="mt-10 flex flex-wrap items-center justify-center gap-2 sm:mt-16 sm:gap-3">
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -422,5 +619,14 @@ export default function MyAds() {
         </div>
       )}
     </>
+  );
+}
+
+
+export default function MyAds() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <MyAdsContent />
+    </Suspense>
   );
 }

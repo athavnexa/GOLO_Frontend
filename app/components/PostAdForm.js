@@ -53,6 +53,7 @@ export default function PostAdForm({
   templateId,
   setTemplateId,
   initialAd,
+  draftSnapshotRef = null,
 }) {
   // All hooks at top level
   const scrollRef = useRef(null);
@@ -998,6 +999,285 @@ export default function PostAdForm({
     console.log("DEBUG PostAdForm:", { selectedCategoryName: selectedCategory.name, selectedSub, isComplete, categoryData });
     onCategoryDetailsChange && onCategoryDetailsChange(isComplete ? categoryData : false);
   };
+
+  // Expose live snapshot of ALL category-specific fields (including partial inputs)
+  // so Save Draft never drops category data when optional/required fields aren't all filled yet.
+  useEffect(() => {
+    if (!draftSnapshotRef) return;
+    draftSnapshotRef.current = () => {
+      const cat = selectedCategory?.name || "";
+      let details = {};
+      switch (cat) {
+        case "Education":
+          details = {
+            institutionType: educationInstitutionType,
+            institutionName: educationInstitutionName,
+            standardClass: educationStandardClass,
+            courseName: educationCourseName,
+            modeOfEducation: educationMode,
+            demoClassAvailable: educationDemo,
+            duration: educationDuration,
+            fees: educationFees,
+            experience: educationExperience,
+            qualification: educationQualification,
+          };
+          break;
+        case "Matrimonial":
+          details = {
+            gender: matrimonialGender,
+            maritalStatus: matrimonialMarital,
+            profileFor: matrimonialProfileFor,
+            name: matrimonialName,
+            age: matrimonialAge,
+            religion: matrimonialReligion,
+            caste: matrimonialCaste,
+            education: matrimonialEducation,
+            occupation: matrimonialOccupation,
+            annualIncome: matrimonialIncome,
+            height: matrimonialHeight,
+            location: matrimonialLocation,
+            aboutMe: matrimonialAboutMe,
+            partnerPreference: matrimonialPartnerPref,
+          };
+          break;
+        case "Vehicle":
+          details = selectedSub === "Rent"
+            ? {
+                listingType: "Rent",
+                vehicleType: vehicleRentType,
+                brandModel: vehicleRentBrandModel,
+                rentAmount: vehicleRentAmount,
+                deposit: vehicleRentDeposit,
+                driverIncluded: vehicleRentDriver,
+                minDuration: vehicleRentMinDuration,
+              }
+            : {
+                listingType: "Sell",
+                vehicleType: vehicleSellType,
+                brand: vehicleSellBrand,
+                model: vehicleSellModel,
+                variant: vehicleSellVariant,
+                year: vehicleSellYear,
+                kmDriven: vehicleSellKMDriven,
+                fuelType: vehicleSellFuelType,
+                transmission: vehicleSellTransmission,
+                ownership: vehicleSellOwnership,
+                rcStatus: vehicleSellRC,
+                insurance: vehicleSellInsurance,
+                condition: vehicleSellCondition,
+                price: vehicleSellPrice,
+              };
+          break;
+        case "Property":
+          details = selectedSub === "Rent"
+            ? {
+                listingType: "Rent",
+                propertyType: propertyTypeRent,
+                rent: monthlyRent,
+                securityDeposit,
+                maintenanceCost,
+                availableFromDate: availableFromDate ? new Date(availableFromDate).toISOString() : undefined,
+                preferredTenant,
+                leaseDuration,
+                bhk,
+                builtUpArea,
+                furnishing,
+                bathrooms,
+                parkingAvailable,
+                floor,
+              }
+            : {
+                listingType: "Sell",
+                propertyType: propertyTypeSell,
+                bhk,
+                builtUpArea,
+                furnishing,
+                bathrooms,
+                parkingAvailable,
+                floor,
+                age,
+                facingSide,
+                askingPrice,
+              };
+          break;
+        case "Business":
+          details = {
+            businessName,
+            businessType,
+            servicesOffered: businessServicesOffered,
+            gstNumber: businessGstNumber,
+            websiteUrl: businessWebsiteUrl,
+            campaignName: businessCampaignName,
+            campaignDescription: businessCampaignDescription,
+            shopAddress: businessShopAddress,
+            validTillDate: validTillDate ? new Date(validTillDate).toISOString() : undefined,
+          };
+          break;
+        case "Travel":
+          details = {
+            packageType: travelPackageType,
+            destination: travelDestination,
+            travelDate: travelDate ? new Date(travelDate).toISOString() : undefined,
+            duration: travelDuration,
+            inclusions: travelInclusions,
+            exclusions: travelExclusions,
+            pricePerPerson: travelPricePerPerson,
+            availableSeats: travelAvailableSeats,
+            pickupLocation: travelPickupLocation,
+          };
+          break;
+        case "Astrology":
+          details = {
+            serviceType: astrologyServiceType,
+            experience: astrologyExperience,
+            consultationFee: astrologyConsultationFee,
+            consultationMode,
+            languagesSpoken: astrologyLanguagesSpoken,
+            availabilityTime: astrologyAvailabilityTime,
+          };
+          break;
+        case "Public Notice":
+          details = {
+            noticeType,
+            issuingAuthority,
+            detailedNotice,
+          };
+          break;
+        case "Lost & Found":
+          details = {
+            status: lfStatus,
+            itemType,
+            itemName,
+            date: lfDate ? new Date(lfDate).toISOString() : undefined,
+            location: lfLocation,
+            description: lfDescription,
+            reward,
+          };
+          break;
+        case "Service":
+          details = {
+            serviceCategory,
+            experience: serviceExperience,
+            serviceArea,
+            availableTime,
+            charges,
+            bio: serviceBio,
+            available24x7,
+          };
+          break;
+        case "Personal":
+          details = {
+            name: personalName,
+            achievementTitle: personalAchievementTitle,
+            age: personalAge,
+            gender: personalGender,
+            description: personalDescription,
+            contact: personalContact,
+          };
+          break;
+        case "Employment":
+          details = {
+            employmentType,
+            experience: employmentExperience,
+            salaryRange: employmentSalaryRange,
+            industry: employmentIndustry,
+            jobDescription: employmentJobDescription,
+            requirements: employmentRequirements,
+            benefits: employmentBenefits,
+            vacancies: employmentVacancies,
+            jobTitle: employmentJobTitle,
+            companyName: employmentCompanyName,
+          };
+          break;
+        case "Pets":
+          details = {
+            species: petSpecies,
+            breed: petBreed,
+            age: petAge,
+            gender: petGender,
+            weight: petWeight,
+            price: petPrice,
+            temperament: petTemperament,
+            specialDietOrNeeds: petSpecialDiet,
+          };
+          break;
+        case "Mobiles":
+          details = {
+            brand: mobileBrand,
+            model: mobileModel,
+            condition: mobileCondition,
+            warranty: mobileWarranty,
+            price: mobilePrice,
+            negotiable: mobileNegotiable,
+          };
+          break;
+        case "Electronics":
+        case "Electronics & Home appliances":
+          details = {
+            applianceType: electronicAppliance,
+            brand: electronicBrand,
+            model: electronicModel,
+            condition: electronicCondition,
+            warranty: electronicWarranty,
+            price: electronicPrice,
+            negotiable: electronicNegotiable,
+            capacity: electronicCapacity,
+          };
+          break;
+        case "Furniture":
+          details = {
+            furnitureType: furnitureTypeInput,
+            material: furnitureMaterial,
+            condition: furnitureCondition,
+            dimensions: furnitureSize,
+            price: furniturePrice,
+            negotiable: furnitureNegotiable,
+          };
+          break;
+        case "Greetings & Tributes":
+          details = selectedSub === "Tributes"
+            ? {
+                tributeType: "Tributes",
+                fullName: tributeFullName,
+                dateOfBirth: tributeDateOfBirth,
+                age: tributeAge,
+                biography: tributeBiography,
+                funeralDetails: tributeFuneralDetails,
+              }
+            : {
+                tributeType: "Greetings",
+                personName: greetingPersonName,
+                ageTurning: greetingAgeTurning,
+                birthday: greetingBirthday,
+                message: greetingMessage,
+                fromName: greetingFromName,
+                relationship: greetingRelationship,
+              };
+          break;
+        case "Other":
+          details = {
+            title: otherTitle,
+            description: otherDescription,
+            price: otherPrice,
+          };
+          break;
+        default:
+          break;
+      }
+
+      // Drop empty strings / null / undefined so snapshot stays compact
+      const cleaned = {};
+      for (const [k, v] of Object.entries(details)) {
+        if (v !== "" && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0)) {
+          cleaned[k] = v;
+        }
+      }
+      return {
+        subCategory: selectedSub || null,
+        categoryDetails: cleaned,
+      };
+    };
+  });
 
   // Helper functions
   const scroll = (direction) => {

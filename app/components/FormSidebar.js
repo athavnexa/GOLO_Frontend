@@ -1,9 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
 import { createAd } from "../lib/api/ads";
-import { CheckCircle2 } from "lucide-react";
+import { saveAdDraft, deleteAdDraft, prepareDraftImages } from "../lib/adDrafts";
+import { CheckCircle2, Bookmark } from "lucide-react";
 import InappropriateImageModal from "./InappropriateImageModal";
 import ModerationWarningModal from "../../components/ModerationWarningModal";
 
@@ -25,16 +27,97 @@ export default function FormSidebar({
   categoryDetails,
   detectedLatitude,
   detectedLongitude,
+  draftId = null,
+  onDraftSaved = null,
+  draftSnapshotRef = null,
 }) {
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [draftStatus, setDraftStatus] = useState(null); // { type: 'success'|'error', message, imagesSkipped? }
+  const [activeDraftId, setActiveDraftId] = useState(draftId);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("image");
   const [moderationWarningInfo, setModerationWarningInfo] = useState({ isOpen: false, message: "", restrictedUntil: null });
   const router = useRouter();
   const { user, isAuthenticated, logout } = useAuth();
+  const draftUserKey = user?._id || user?.id || user?.email || "guest";
+
+  useEffect(() => {
+    setActiveDraftId(draftId || null);
+  }, [draftId]);
+
+  const handleSaveDraft = async () => {
+    setDraftStatus(null);
+    setSubmitError("");
+
+    const snapshot = draftSnapshotRef?.current ? draftSnapshotRef.current() : {};
+    const effectiveCategoryDetails =
+      snapshot?.categoryDetails && Object.keys(snapshot.categoryDetails).length > 0
+        ? snapshot.categoryDetails
+        : categoryDetails || null;
+    const effectiveSubCategory = snapshot?.subCategory || null;
+
+    const hasAnyContent =
+      Boolean(adTitleState?.trim()) ||
+      Boolean(adDescriptionState?.trim()) ||
+      Boolean(selectedCategory) ||
+      Boolean(primaryContact?.trim()) ||
+      Boolean(effectiveCategoryDetails) ||
+      (Array.isArray(uploadedImages) && uploadedImages.length > 0);
+
+    if (!hasAnyContent) {
+      setDraftStatus({
+        type: "error",
+        message: "Please add a title, description, category, or image before saving a draft.",
+      });
+      return;
+    }
+
+    setIsSavingDraft(true);
+    try {
+      const persistedImages =
+        templateId === 3 ? [] : await prepareDraftImages(uploadedImages);
+
+      const result = saveAdDraft(draftUserKey, {
+        id: activeDraftId || undefined,
+        templateId: templateId || 1,
+        title: adTitleState,
+        description: adDescriptionState,
+        cities,
+        cityDetails,
+        uploadedImages: persistedImages,
+        primaryContact,
+        selectedCategory,
+        subCategory: effectiveSubCategory,
+        selectedDates,
+        mobilePrice,
+        monthlyRent,
+        propertyTypeRent,
+        categoryDetails: effectiveCategoryDetails,
+      });
+
+      if (result?.success) {
+        setActiveDraftId(result.draft.id);
+        setDraftStatus({
+          type: "success",
+          message: result.imagesSkipped
+            ? "Draft saved (large images skipped). View it in My Ads."
+            : "Draft saved! You can finish it anytime from My Ads.",
+        });
+        if (onDraftSaved) onDraftSaved(result.draft);
+      } else {
+        setDraftStatus({
+          type: "error",
+          message: result?.error || "Could not save draft. Please try again.",
+        });
+      }
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
 
   useEffect(() => {
     if ((templateId === 1 || !templateId) && uploadedImages && uploadedImages.length > 1) {
@@ -291,6 +374,10 @@ export default function FormSidebar({
         throw new Error(response.error || response.message || "Failed to post ad.");
       }
 
+      if (activeDraftId) {
+        deleteAdDraft(draftUserKey, activeDraftId);
+      }
+
       setSubmitSuccess(true);
       setTimeout(() => {
         router.push('/my-ads');
@@ -461,8 +548,33 @@ export default function FormSidebar({
           {isSubmitting ? "Preparing..." : submitSuccess ? "✓ Posted!" : "Review & Post Ad"}
         </button>
 
-        <button className="w-full border border-gray-300 py-3 rounded-xl hover:bg-gray-50 transition font-medium">
-          Save Draft
+        {draftStatus?.type === "success" && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+            <p className="text-emerald-800 text-xs font-semibold flex items-center justify-center gap-1.5">
+              <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+              <span>{draftStatus.message}</span>
+            </p>
+            <Link
+              href="/my-ads?tab=drafts"
+              className="inline-block mt-1.5 text-xs font-bold text-[#157A4F] hover:underline"
+            >
+              View Saved Drafts in My Ads →
+            </Link>
+          </div>
+        )}
+
+        {draftStatus?.type === "error" && (
+          <p className="text-red-500 text-xs text-center">{draftStatus.message}</p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleSaveDraft}
+          disabled={isSavingDraft || isSubmitting || submitSuccess}
+          className="w-full border border-gray-300 py-3 rounded-xl hover:bg-emerald-50 hover:border-[#157A4F] hover:text-[#157A4F] transition font-medium flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <Bookmark size={16} />
+          <span>{isSavingDraft ? "Saving..." : activeDraftId ? "Update Draft" : "Save Draft"}</span>
         </button>
 
         <InappropriateImageModal 
