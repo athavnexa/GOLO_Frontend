@@ -192,14 +192,15 @@ export default function MerchantQRScannerPage() {
         console.log("✓ QR scanner is ready and scanning!");
 
       } catch (err) {
-        console.error("Scanner initialization error:", err);
         const message = err?.message || "Failed to initialize scanner. Please try again.";
-        if (
+        const isPermissionDenied =
           message.toLowerCase().includes("permission") ||
-          message.toLowerCase().includes("notallowed")
-        ) {
+          message.toLowerCase().includes("notallowed");
+        if (isPermissionDenied) {
+          console.warn("Camera permission denied for QR scanner:", message);
           setCameraStatus("permission-denied");
         } else {
+          console.error("Scanner initialization error:", err);
           setCameraStatus("error");
         }
         setScanError(message);
