@@ -255,7 +255,7 @@ export default function MerchantRegisterPage() {
       
       setIsLoading(true);
       try {
-        await validateMerchantStep({ step: 1, accountType: "merchant", email: storeEmail, phone: contactNumber });
+        await validateMerchantStep({ step: 1, accountType: "merchant", name: fullName.trim(), email: storeEmail, phone: contactNumber });
         setCurrentStep(2);
       } catch (err) {
         setError(err?.data?.message || err?.message || "Validation failed.");
@@ -267,6 +267,17 @@ export default function MerchantRegisterPage() {
         setError("Please fill in required business details, including your role.");
         return;
       }
+      // Save partial Step 2 business info for Admin -> Incomplete Signups tracking (non-blocking)
+      validateMerchantStep({
+        step: 2,
+        accountType: "merchant",
+        email: storeEmail,
+        storeName: storeName.trim(),
+        storeCategory,
+        storeSubCategory,
+        businessType,
+        merchantRole,
+      }).catch(() => {});
       setCurrentStep(3);
     } else if (currentStep === 3) {
       const normalizedCoords = normalizeLocationPayload(storeCoordinates);
@@ -274,6 +285,15 @@ export default function MerchantRegisterPage() {
         setError("Please select your store location from the map.");
         return;
       }
+      // Save partial Step 3 location info for Admin -> Incomplete Signups tracking (non-blocking)
+      validateMerchantStep({
+        step: 3,
+        accountType: "merchant",
+        email: storeEmail,
+        storeLocation: storeLocation.trim(),
+        storeLocationLatitude: normalizedCoords.latitude,
+        storeLocationLongitude: normalizedCoords.longitude,
+      }).catch(() => {});
       setCurrentStep(4);
     }
   };
